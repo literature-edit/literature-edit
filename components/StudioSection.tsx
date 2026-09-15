@@ -33,16 +33,6 @@ export default function StudioSection({ title, eyebrow, paragraphs }: StudioSect
         }}
       />
 
-      {/* Decorative Botanical Branch (flower.webp) background on the right */}
-      <div className="absolute right-0 bottom-0 w-80 lg:w-[420px] h-[520px] lg:h-[600px] opacity-15 pointer-events-none select-none z-0">
-        <Image
-          src="/flower.webp"
-          alt="Botanical flower decoration"
-          fill
-          className="object-contain object-right-bottom brightness-0"
-        />
-      </div>
-
       <div className="max-w-7xl mx-auto px-6 sm:px-12 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center relative z-10">
         {/* Left Side: Vintage Typewriter & Books Image */}
         <ScrollReveal className="lg:col-span-6 relative w-full h-[320px] sm:h-[450px] lg:h-[520px] shadow-[0_22px_70px_rgba(46,37,34,0.12)] overflow-hidden group border border-[#C5A880]/25 rounded-xl">

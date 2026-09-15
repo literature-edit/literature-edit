@@ -72,7 +72,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
             </div>
 
             {/* Headline (h1) */}
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold text-[#2E2522] tracking-tight leading-[1.08] mb-6 max-w-6xl mx-auto">
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#2E2522] tracking-tight leading-[1.08] mb-6 max-w-6xl mx-auto">
               {page.title}
             </h1>
 

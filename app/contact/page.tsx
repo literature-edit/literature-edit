@@ -122,7 +122,7 @@ export default async function ContactPage() {
           {/* Content */}
           <div className="relative z-10 max-w-4xl px-6 flex flex-col items-center">
             <ScrollReveal>
-              <h1 className="font-display text-5xl sm:text-6xl lg:text-[76px] font-bold text-[#FAF6F0] leading-[1.05] tracking-[0.06em] uppercase">
+              <h1 className="font-serif-body text-3xl sm:text-5xl lg:text-6xl font-normal text-[#FAF6F0] tracking-normal leading-[1.2] normal-case">
                 {displayTitle}
               </h1>
             </ScrollReveal>

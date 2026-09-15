@@ -186,7 +186,7 @@ export default async function ProgrammesPage() {
             <span className="font-display text-[11px] sm:text-[12px] font-bold tracking-[0.28em] text-[#9E3E26] uppercase block mb-4">
               The Studio
             </span>
-            <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-extrabold text-[#2E2522] tracking-tight mb-8 relative inline-block">
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#2E2522] tracking-tight mb-8 relative inline-block">
               {displayTitle}
               <UnderlineScribble />
             </h1>

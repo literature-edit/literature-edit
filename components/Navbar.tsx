@@ -25,7 +25,7 @@ export default function Navbar() {
 
       {/* Top Utility Bar */}
       <div className="w-full bg-[#9E3E26] text-[#FAF6F0] py-2 px-6 sm:px-12 flex justify-between items-center text-[11.5px] tracking-[0.16em] font-display font-bold relative z-10">
-        <span className="truncate">A LITERARY STUDIO FOR READERS, WRITERS &amp; THINKERS.</span>
+        <span className="truncate">A LITERARY STUDIO FOR READERS, WRITERS AND THINKERS.</span>
         
         {/* Social Icons */}
         <div className="flex items-center gap-4">

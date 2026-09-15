@@ -15,16 +15,6 @@ export default function Footer() {
 
   return (
     <footer className="w-full bg-[#F3EDE2] border-t border-[#C5A880]/40 text-[#2E2522] pt-16 pb-8 px-6 sm:px-12 relative overflow-hidden">
-      {/* Decorative Botanical Branch (flower.webp) background on the bottom right */}
-      <div className="absolute right-0 bottom-0 w-64 sm:w-72 h-96 sm:h-[420px] opacity-15 pointer-events-none select-none z-0">
-        <Image
-          src="/flower.webp"
-          alt="Botanical flower decoration"
-          fill
-          className="object-contain object-right-bottom brightness-0"
-        />
-      </div>
-
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 relative z-10 border-b border-[#C5A880]/30 pb-12">
         {/* Column 1: Logo & Bio */}
         <div className="lg:col-span-4 flex flex-col items-start relative pt-32 lg:pt-36">
@@ -139,7 +129,7 @@ export default function Footer() {
             >
               +91 8369663562
             </a>
-            <p className="opacity-90 pt-1">Mumbai & Japan</p>
+            <p className="opacity-90 pt-1">Mumbai, India</p>
           </div>
         </div>
       </div>

@@ -116,13 +116,8 @@ export default function WhyLiteratureEdit({ title, items, whySub, whyBody }: Why
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2E2522] mb-6 tracking-tight">
               Why Literature Edit?
             </h2>
-            <div className="flex items-center justify-center gap-3 mb-8">
-              <div className="h-px w-12 bg-[#C5A880]" />
-              <div className="w-1.5 h-1.5 rounded-full bg-[#9E3E26]" />
-              <div className="h-px w-12 bg-[#C5A880]" />
-            </div>
             <p className="font-serif-body text-xl sm:text-2xl text-[#9E3E26] italic font-semibold leading-relaxed mb-6 max-w-2xl mx-auto">
-              "{displayWhySub}"
+              &ldquo;{displayWhySub}&rdquo;
             </p>
             <p className="font-serif-body text-base sm:text-lg leading-[1.8] text-[#2E2522]/85 max-w-2xl mx-auto font-medium">
               {displayWhyBody}

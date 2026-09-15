@@ -39,18 +39,6 @@ const OrganicImage = ({ src, alt, index = 0 }: OrganicImageProps) => {
 
   return (
     <div className="relative w-full max-w-[360px] md:max-w-[420px] aspect-square mx-auto group">
-      {/* Decorative Vector Sparkle */}
-      <svg
-        className="absolute -top-6 -left-6 w-12 h-12 text-[#C5A880]/60 pointer-events-none select-none transition-transform duration-500 group-hover:rotate-12 group-hover:scale-105"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.25"
-      >
-        <path d="M12 2v20M2 12h20M5 5l14 14M5 19L19 5" strokeLinecap="round" />
-        <circle cx="12" cy="12" r="2" fill="currentColor" />
-      </svg>
-
       {/* Floating offset frame */}
       <div
         className="absolute inset-2 border border-[#C5A880]/40 transition-transform duration-700 ease-out group-hover:translate-x-2 group-hover:translate-y-2 pointer-events-none z-0"
@@ -169,7 +157,7 @@ export default async function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             {/* Left Column: Narrative & Intro */}
             <ScrollReveal className="lg:col-span-7 flex flex-col justify-center">
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#2E2522] tracking-tight leading-[1.08] mb-3">
+              <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#2E2522] tracking-tight leading-[1.08] mb-3">
                 {founderTitle}
               </h1>
 
