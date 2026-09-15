@@ -190,7 +190,7 @@ export default async function ProgrammesPage() {
               {displayTitle}
               <UnderlineScribble />
             </h1>
-            <p className="font-serif-body text-lg sm:text-2xl leading-relaxed text-[#2E2522]/90 font-medium max-w-5xl mx-auto mt-6">
+            <p className="font-serif-body text-xl sm:text-2xl lg:text-3xl text-[#2E2522]/85 italic max-w-5xl mx-auto mt-6 font-medium leading-relaxed">
               {displayIntro}
             </p>
           </ScrollReveal>
