@@ -175,11 +175,11 @@ export default async function EditorialServicesPage() {
 
             {/* Byline & Date Bar */}
             <div className="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-display uppercase tracking-widest text-[#2E2522]/75 border-t border-[#C5A880]/30 pt-6 max-w-5xl mx-auto">
-              <span className="font-bold text-[#2E2522]">Professional Editing</span>
+              <span className="font-bold text-[#2E2522]/75">Professional Editing</span>
               <span className="text-[#C5A880]">•</span>
-              <span>Academic Review</span>
+              <span className="font-bold text-[#2E2522]/75">Academic Review</span>
               <span className="text-[#C5A880]">•</span>
-              <span className="font-semibold text-[#9E3E26]">Manuscript Feedback</span>
+              <span className="font-bold text-[#2E2522]/75">Manuscript Feedback</span>
             </div>
           </ScrollReveal>
         </header>
