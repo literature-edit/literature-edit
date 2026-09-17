@@ -25,10 +25,11 @@ interface OrganicImageProps {
   src: string;
   alt: string;
   index?: number;
+  priority?: boolean;
 }
 
 
-const OrganicImage = ({ src, alt, index = 0 }: OrganicImageProps) => {
+const OrganicImage = ({ src, alt, index = 0, priority = false }: OrganicImageProps) => {
   const borderRadii = [
     "60% 40% 65% 35% / 40% 60% 35% 65%",
     "40% 60% 35% 65% / 60% 40% 65% 35%",
@@ -54,6 +55,7 @@ const OrganicImage = ({ src, alt, index = 0 }: OrganicImageProps) => {
           src={src}
           alt={alt}
           fill
+          priority={priority}
           sizes="(max-width: 768px) 100vw, 420px"
           className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
         />
@@ -73,7 +75,12 @@ export default async function AboutPage() {
     "With experience spanning international curricula, academic mentoring, publishing, and editorial work, she has worked with students, researchers, and writers across different stages of their academic and creative journeys. Her teaching combines close reading, critical inquiry, and structured writing to help learners develop confidence, clarity, and intellectual independence.",
     "What began as a commitment to helping students move beyond memorisation has grown into a literary studio dedicated to nurturing readers, writers, and thinkers.",
   ];
-  const founderImage: string = page?.founderImage || page?.image || "/asma-khan.png";
+  const founderImage: string =
+    page?.founderImage && page.founderImage !== "/asma-khan.png"
+      ? page.founderImage
+      : page?.image && page.image !== "/asma-khan.png"
+      ? page.image
+      : "/about.webp";
 
   // Section 2: The Story Behind Literature Edit
   const storyEyebrow: string = page?.storyEyebrow || "The Story Behind Literature Edit";
@@ -189,7 +196,7 @@ export default async function AboutPage() {
 
             {/* Right Column: Founder Image */}
             <ScrollReveal delay={120} className="lg:col-span-5 flex justify-center">
-              <OrganicImage src={founderImage} alt={founderTitle} index={0} />
+              <OrganicImage src={founderImage} alt={founderTitle} index={0} priority />
             </ScrollReveal>
           </div>
         </section>

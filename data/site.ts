@@ -272,7 +272,7 @@ export const pages: SitePage[] = [
     title: "Meet Asma Khan",
     intro:
       "Literature Edit was founded by Asma Khan, an English Language and Literature educator, editor, and researcher with a passion for thoughtful learning and meaningful writing.",
-    image: "/asma-khan.png",
+    image: "/about.webp",
     imageAlt: "Asma Khan - Founder of Literature Edit",
     highlights: [
       {
@@ -307,7 +307,7 @@ export const pages: SitePage[] = [
       "With experience spanning international curricula, academic mentoring, publishing, and editorial work, she has worked with students, researchers, and writers across different stages of their academic and creative journeys. Her teaching combines close reading, critical inquiry, and structured writing to help learners develop confidence, clarity, and intellectual independence.",
       "What began as a commitment to helping students move beyond memorisation has grown into a literary studio dedicated to nurturing readers, writers, and thinkers."
     ],
-    founderImage: "/asma-khan.png",
+    founderImage: "/about.webp",
 
     // Section 2: The Story Behind Literature Edit
     storyEyebrow: "The Story Behind Literature Edit",
