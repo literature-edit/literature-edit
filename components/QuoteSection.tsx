@@ -23,7 +23,7 @@ export default function QuoteSection({
     <section className="relative w-full bg-[#9E3E26] text-[#FAF6F0] py-20 lg:py-24 px-6 sm:px-12 overflow-hidden border-y border-[#FAF6F0]/10">
       {/* Background books.webp cover image on the right side spanning full height */}
       <div className="absolute right-0 inset-y-0 w-[300px] sm:w-[420px] h-full opacity-15 pointer-events-none select-none z-0">
-        <Image
+        <Image sizes="(max-width: 639px) 300px, 420px"
           src="/books.webp"
           alt="Books background decoration"
           fill

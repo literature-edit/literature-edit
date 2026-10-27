@@ -72,7 +72,7 @@ export default function Navbar() {
       <div className="w-full px-6 sm:px-12 lg:px-16 flex justify-between items-center h-16 sm:h-20 relative z-10">
         {/* Logo positioned absolutely to allow overlap without stretching the navbar */}
         <Link href="/" className="absolute left-6 sm:left-12 -top-2 sm:-top-6 z-20 transition-opacity hover:opacity-90">
-          <Logo className="w-24 h-36 sm:w-36 sm:h-54" imageClassName="-translate-y-3" />
+          <Logo sizes="(max-width: 639px) 96px, 144px" className="w-24 h-36 sm:w-36 sm:h-54" imageClassName="-translate-y-3" />
         </Link>
 
         {/* Spacer to reserve space for the absolute logo */}

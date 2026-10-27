@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
+import { validatePageUpdate } from "@/lib/page-validation";
+import type { SitePage } from "@/data/site";
 import { cookies } from "next/headers";
 import clientPromise from "@/lib/mongodb";
 import { verifySessionToken } from "@/lib/auth";
@@ -33,7 +36,8 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Page not found" }, { status: 404 });
       }
       if (page) {
-        const { _id, ...rest } = page;
+        const rest: Record<string, unknown> = { ...page };
+        delete rest._id;
         return NextResponse.json({ ...staticMatch, ...rest });
       }
       return NextResponse.json(staticMatch);
@@ -45,7 +49,8 @@ export async function GET(request: Request) {
     const combinedPages = staticPages.map((sp) => {
       const dbP = dbPagesMap.get(sp.slug);
       if (dbP) {
-        const { _id, ...rest } = dbP;
+        const rest: Record<string, unknown> = { ...dbP };
+        delete rest._id;
         return { ...sp, ...rest };
       }
       return sp;
@@ -53,15 +58,16 @@ export async function GET(request: Request) {
 
     for (const dbP of dbPages) {
       if (!staticPages.some((sp) => sp.slug === dbP.slug)) {
-        const { _id, ...rest } = dbP;
-        combinedPages.push(rest as any);
+        const rest: Record<string, unknown> = { ...dbP };
+        delete rest._id;
+        combinedPages.push(rest as unknown as SitePage);
       }
     }
 
     return NextResponse.json(combinedPages);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("GET Pages Error:", error);
-    return NextResponse.json({ error: error?.message || "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: "Unable to load pages" }, { status: 500 });
   }
 }
 
@@ -72,12 +78,13 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { slug, _id, ...updateDoc } = body;
-
-    if (!slug) {
-      return NextResponse.json({ error: "Slug is required" }, { status: 400 });
+    let validated;
+    try {
+      validated = validatePageUpdate(await request.json());
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : "Invalid page content" }, { status: 400 });
     }
+    const { slug, update: updateDoc } = validated;
 
     const client = await clientPromise;
     const db = client.db("literature-edit");
@@ -89,9 +96,11 @@ export async function PUT(request: Request) {
       { upsert: true }
     );
 
+    // Lists, metadata and the shared Home footer can depend on any edited page.
+    revalidatePath("/", "layout");
     return NextResponse.json({ success: true, result });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("PUT Page Error:", error);
-    return NextResponse.json({ error: error?.message || "Internal Server Error" }, { status: 500 });
+    return NextResponse.json({ error: "Unable to save page" }, { status: 500 });
   }
 }

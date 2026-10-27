@@ -1,4 +1,4 @@
-"use client";
+import { getPageData } from "../lib/db-pages";
 
 import React from "react";
 import Link from "next/link";
@@ -10,7 +10,8 @@ import {
 } from "../data/site";
 import Logo from "./Logo";
 
-export default function Footer() {
+export default async function Footer() {
+  const home = await getPageData("home");
   const currentYear = new Date().getFullYear();
 
   return (
@@ -19,7 +20,8 @@ export default function Footer() {
         {/* Column 1: Logo & Bio */}
         <div className="lg:col-span-4 flex flex-col items-start relative pt-32 lg:pt-36">
           <div className="absolute left-0 -top-[60px] lg:-top-[85px] z-20">
-            <Logo 
+            <Logo
+              sizes="(max-width: 639px) 128px, 144px"
               className="w-32 h-48 sm:w-36 sm:h-54" 
               imageStyle={{ inset: "25px 0px 0px -25px" }}
             />
@@ -28,10 +30,10 @@ export default function Footer() {
             LITERATURE EDIT
           </span>
           <p className="font-serif-body text-[14px] sm:text-[15px] leading-relaxed text-[#2E2522]/90 font-medium mt-2 max-w-xs">
-            A Literary Studio for Readers, Writers &amp; Thinkers.
+            {home?.footerTagline ?? "A Literary Studio for Readers, Writers & Thinkers."}
           </p>
           <p className="font-display text-[11px] font-bold tracking-wider text-[#9E3E26]/80 mt-1 uppercase max-w-xs">
-            IGCSE • IB • AS &amp; A Level • University Mentorship • Editorial Services
+            {home?.footerSubtagline ?? "IGCSE • IB • AS & A Level • University Mentorship • Editorial Services"}
           </p>
 
           {/* Social Icons */}

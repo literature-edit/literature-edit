@@ -1,26 +1,21 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import clientPromise from "@/lib/mongodb";
-import { hashPassword, createSessionToken } from "@/lib/auth";
+import { verifyPassword, createPasswordHash, createSessionToken } from "@/lib/auth";
 import { seedDatabase } from "@/lib/seed";
 
 export async function POST(request: Request) {
   try {
-    // Safely seed database if needed without letting seeding failures break login
-    try {
-      await seedDatabase();
-    } catch (seedErr) {
-      console.warn("Database seeding warning:", seedErr);
+    let body;
+    try { body = await request.json(); } catch {
+      return NextResponse.json({ error: "Invalid login request" }, { status: 400 });
     }
-
-    const { username, password } = await request.json();
-
-    if (!username || !password) {
-      return NextResponse.json(
-        { error: "Username and password are required" },
-        { status: 400 }
-      );
+    const { username, password } = body || {};
+    if (typeof username !== "string" || !username.trim() || username.length > 100 || typeof password !== "string" || !password || password.length > 1024) {
+      return NextResponse.json({ error: "Username and password are required" }, { status: 400 });
     }
+    // Bootstrap credentials must be explicitly provided through the environment.
+    if (process.env.ADMIN_USERNAME && process.env.ADMIN_PASSWORD) await seedDatabase();
 
     if (!process.env.MONGODB_URI) {
       return NextResponse.json(
@@ -40,14 +35,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const hashedPassword = hashPassword(password);
-    if (admin.password !== hashedPassword) {
+    if (!verifyPassword(password, admin.password)) {
       return NextResponse.json(
         { error: "Invalid username or password" },
         { status: 401 }
       );
     }
 
+    if (!admin.password.startsWith("scrypt:")) {
+      await db.collection("admins").updateOne({ _id: admin._id }, { $set: { password: createPasswordHash(password) } });
+    }
     const token = createSessionToken({
       userId: admin._id.toString(),
       username: admin.username,
@@ -63,10 +60,10 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ success: true, username: admin.username });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Login API Error:", error);
     return NextResponse.json(
-      { error: error?.message || "Internal Server Error" },
+      { error: "Unable to sign in. Please try again." },
       { status: 500 }
     );
   }

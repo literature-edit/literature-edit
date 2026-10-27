@@ -34,7 +34,10 @@ export default function RootLayout({
       className={`${cormorant.variable} ${lora.variable} h-full antialiased`}
       suppressHydrationWarning
     >
-      <body className="min-h-full flex flex-col bg-[#FAF6F0] text-[#2E2522] selection:bg-[#9E3E26] selection:text-white">
+      <body
+        className="min-h-full flex flex-col bg-[#FAF6F0] text-[#2E2522] selection:bg-[#9E3E26] selection:text-white"
+        suppressHydrationWarning
+      >
         <Preloader />
         {children}
       </body>

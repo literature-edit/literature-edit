@@ -269,7 +269,7 @@ export default async function AboutPage() {
           {/* Outro Callout */}
           <ScrollReveal delay={200} className="max-w-3xl mx-auto text-center py-4">
             <p className="font-serif-body text-base sm:text-xl text-[#9E3E26] font-bold italic leading-relaxed text-center">
-              "{approachOutro}"
+              &quot;{approachOutro}&quot;
             </p>
           </ScrollReveal>
         </section>
@@ -393,7 +393,7 @@ export default async function AboutPage() {
             </svg>
 
             <blockquote className="font-serif-body text-2xl sm:text-3xl lg:text-4xl font-bold leading-snug tracking-wide max-w-3xl mb-8 text-[#FAF6F0]">
-              "{quote}"
+              &quot;{quote}&quot;
             </blockquote>
 
             <div className="h-px w-20 bg-[#C5A880] my-2 mb-8" />

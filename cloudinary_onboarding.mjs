@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-const cloudinary = require('cloudinary').v2;
+import { v2 as cloudinary } from 'cloudinary';
 
 // 1. Configure Cloudinary
 cloudinary.config({
-  cloud_name: 'jyuijmcn',
-  api_key: '673514694991357',
-  api_secret: 'eg24NGAA01qI960RlKXPJJ6q9ek',
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
   secure: true
 });
 

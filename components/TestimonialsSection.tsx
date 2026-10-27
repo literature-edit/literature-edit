@@ -45,7 +45,7 @@ export default function TestimonialsSection({
                 &ldquo;
               </span>
               <blockquote className="font-serif-body italic text-lg sm:text-2xl text-[#2E2522] leading-relaxed font-medium">
-                "{t.quote}"
+                &quot;{t.quote}&quot;
               </blockquote>
               {t.author && (
                 <cite className="font-display text-xs tracking-[0.22em] text-[#9E3E26] not-italic mt-6 font-bold uppercase block">

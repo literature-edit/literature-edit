@@ -1,3 +1,4 @@
+import { validImage, MAX_IMAGE_SIZE } from "@/lib/image-validation";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { v2 as cloudinary } from "cloudinary";
@@ -28,12 +29,18 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
 
-    if (!file) {
+    if (!(file instanceof File)) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
+    if (file.size === 0 || file.size > MAX_IMAGE_SIZE) {
+      return NextResponse.json({ error: "Choose an image smaller than 5 MB" }, { status: 400 });
+    }
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
+    if (!validImage(buffer, file.type)) {
+      return NextResponse.json({ error: "Choose a valid PNG, JPEG, GIF or WebP image" }, { status: 400 });
+    }
 
     // Convert the buffer to base64 to upload to Cloudinary
     const base64Data = buffer.toString("base64");
@@ -49,10 +56,10 @@ export async function POST(request: Request) {
       url: uploadResult.secure_url,
       publicId: uploadResult.public_id,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Cloudinary Upload API Error:", error);
     return NextResponse.json(
-      { error: error.message || "Failed to upload image" },
+      { error: "Failed to upload image. Please try again." },
       { status: 500 }
     );
   }

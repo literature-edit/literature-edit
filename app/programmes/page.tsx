@@ -1,5 +1,4 @@
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
@@ -209,7 +208,7 @@ export default async function ProgrammesPage() {
                 Welcome to The Literary Studio
               </h2>
               <p className="font-serif-body text-base sm:text-xl text-[#2E2522]/90 leading-[1.85] font-medium">
-                The Literary Studio is the heart of Literature Edit. Designed for readers, writers, researchers, and lifelong learners, our studio brings together personalised education, literary scholarship, and academic mentorship. Whether you're preparing for international examinations, developing research skills, or strengthening your writing, every programme is tailored to help you grow with confidence and clarity.
+                The Literary Studio is the heart of Literature Edit. Designed for readers, writers, researchers, and lifelong learners, our studio brings together personalised education, literary scholarship, and academic mentorship. Whether you&apos;re preparing for international examinations, developing research skills, or strengthening your writing, every programme is tailored to help you grow with confidence and clarity.
               </p>
             </div>
           </ScrollReveal>
@@ -228,7 +227,7 @@ export default async function ProgrammesPage() {
               <UnderlineScribble />
             </h2>
             <p className="font-serif-body text-lg sm:text-xl text-[#2E2522]/85 font-medium max-w-4xl mx-auto">
-              Instead of fixed "courses," we design individual learning pathways tailored to your academic and creative goals.
+              Instead of fixed &quot;courses,&quot; we design individual learning pathways tailored to your academic and creative goals.
             </p>
           </ScrollReveal>
 
@@ -448,7 +447,7 @@ export default async function ProgrammesPage() {
               &ldquo;
             </span>
             <blockquote className="font-serif-body italic text-2xl sm:text-4xl text-[#9E3E26] font-bold leading-relaxed mb-8">
-              "Great writing begins with careful reading, and careful reading begins with curiosity."
+              &quot;Great writing begins with careful reading, and careful reading begins with curiosity.&quot;
             </blockquote>
             <cite className="font-display text-xs tracking-[0.28em] text-[#2E2522]/80 not-italic uppercase font-bold block">
               &mdash; Literature Edit

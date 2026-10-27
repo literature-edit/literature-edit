@@ -52,7 +52,7 @@ export default function Hero({ title, eyebrow, intro, image, imageAlt }: HeroPro
           {/* Right Side: Paragraph Intro, Highlights & CTA Buttons */}
           <div className="lg:col-span-7 flex flex-col items-start lg:pl-4">
             <span className="font-display text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.28em] text-[#9E3E26] bg-[#9E3E26]/10 px-4 py-1.5 rounded-full mb-4 inline-block">
-              Asma Khan's Literary Studio
+              Asma Khan&apos;s Literary Studio
             </span>
 
             <p className="font-serif-body text-base sm:text-lg text-[#2E2522]/90 leading-[1.75] font-medium mb-6">

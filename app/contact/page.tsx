@@ -1,6 +1,5 @@
 import React from "react";
 import Image from "next/image";
-import Link from "next/link";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import ScrollReveal from "../../components/ScrollReveal";
@@ -100,7 +99,7 @@ export default async function ContactPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] overflow-x-hidden">
+    <div className="min-h-screen bg-[#FAF6F0] overflow-x-clip">
       <Navbar />
 
       <main>
@@ -108,7 +107,7 @@ export default async function ContactPage() {
         <section className="relative w-full h-[45vh] min-h-[320px] flex items-center justify-center text-center overflow-hidden">
           {/* Backdrop Image */}
           <div className="absolute inset-0 z-0">
-            <Image
+            <Image sizes="100vw"
               src={displayImage}
               alt={displayImageAlt}
               fill
@@ -125,6 +124,7 @@ export default async function ContactPage() {
               <h1 className="font-serif-body text-3xl sm:text-5xl lg:text-6xl font-normal text-[#FAF6F0] tracking-normal leading-[1.2] normal-case">
                 {displayTitle}
               </h1>
+              <p className="mt-4 font-serif-body text-sm sm:text-base text-[#FAF6F0] max-w-2xl">{displayIntro}</p>
             </ScrollReveal>
           </div>
         </section>
@@ -167,7 +167,7 @@ export default async function ContactPage() {
                 Begin with the question in front of you.
               </h2>
               <p className="font-serif-body text-[14px] sm:text-[15px] leading-relaxed text-[#2E2522]/85 font-medium mb-8">
-                Whether it is a difficult text, a draft that needs direction, or an application that has to sound human, the studio can help you find the next sentence. Reach out via the form, and we'll reply shortly.
+                Whether it is a difficult text, a draft that needs direction, or an application that has to sound human, the studio can help you find the next sentence. Reach out via the form, and we&apos;ll reply shortly.
               </p>
 
               {/* Step list */}

@@ -1,7 +1,8 @@
+import { cache } from "react";
 import clientPromise from "./mongodb";
-import { pageMap } from "../data/site";
+import { pageMap, type SitePage } from "../data/site";
 
-export async function getPageData(slug: string) {
+export const getPageData = cache(async (slug: string): Promise<SitePage | null> => {
   const staticPage = pageMap.get(slug);
   const staticData = staticPage ? JSON.parse(JSON.stringify(staticPage)) : null;
 
@@ -12,13 +13,14 @@ export async function getPageData(slug: string) {
     
     if (page) {
       // Serialize MongoDB _id to avoid Next.js serialization warnings
-      const { _id, ...rest } = page;
+      const rest: Record<string, unknown> = { ...page };
+      delete rest._id;
       return {
         ...staticData,
         ...rest,
         // Deep copy highlights to plain objects if present
         highlights: page.highlights ? JSON.parse(JSON.stringify(page.highlights)) : (staticData?.highlights || []),
-      };
+      } as SitePage;
     }
   } catch (error) {
     console.error(`Error fetching page ${slug} from MongoDB:`, error);
@@ -26,4 +28,4 @@ export async function getPageData(slug: string) {
   
   // Fallback to static data
   return staticData;
-}
+});

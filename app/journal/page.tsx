@@ -1,3 +1,4 @@
+import NewsletterForm from "../../components/NewsletterForm";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -136,7 +137,7 @@ export default async function JournalPage() {
               <ScrollReveal>
                 <article className="bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group">
                   <div className="relative w-full aspect-[16/9] overflow-hidden border-b border-[#C5A880]/25">
-                    <Image
+                    <Image sizes="(max-width: 639px) calc(100vw - 48px), (max-width: 1023px) calc(100vw - 96px), (max-width: 1279px) 60vw, 800px"
                       src={featuredEntry.image}
                       alt={featuredEntry.title}
                       fill
@@ -164,7 +165,7 @@ export default async function JournalPage() {
                     {/* Pullquote Box */}
                     <blockquote className="my-6 p-6 border-l-4 border-[#9E3E26] bg-[#FAF6F0] rounded-r-xl border-y border-r border-r-[#C5A880]/20 border-y-[#C5A880]/20">
                       <p className="font-serif-body text-base sm:text-lg italic font-bold text-[#9E3E26] leading-relaxed">
-                        "{featuredEntry.quote}"
+                        &quot;{featuredEntry.quote}&quot;
                       </p>
                     </blockquote>
 
@@ -204,7 +205,7 @@ export default async function JournalPage() {
                     <article className="h-full flex flex-col justify-between bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl overflow-hidden p-6 shadow-sm hover:shadow-md transition-all duration-300 group">
                       <div>
                         <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-5 border border-[#C5A880]/20">
-                          <Image
+                          <Image sizes="(max-width: 639px) calc(100vw - 96px), (max-width: 767px) calc(100vw - 144px), (max-width: 1023px) 42vw, (max-width: 1279px) 25vw, 320px"
                             src={entry.image}
                             alt={entry.title}
                             fill
@@ -302,7 +303,7 @@ export default async function JournalPage() {
                         {item.num}
                       </span>
                       <div className="relative w-14 h-14 rounded-md overflow-hidden flex-shrink-0 border border-[#C5A880]/25 shadow-sm">
-                        <Image
+                        <Image sizes="56px"
                           src={item.image}
                           alt={item.title}
                           fill
@@ -340,19 +341,7 @@ export default async function JournalPage() {
                 <p className="font-serif-body text-xs text-[#2E2522]/85 leading-relaxed mb-5 font-medium">
                   Subscribe to receive weekly essays, close reading notes, and academic revision strategies directly in your inbox.
                 </p>
-                <form className="space-y-3" action="#">
-                  <input
-                    type="email"
-                    placeholder="Your email address"
-                    className="w-full px-3.5 py-2.5 bg-[#FAF6F0] border border-[#C5A880]/35 rounded text-xs font-serif-body focus:outline-none focus:border-[#9E3E26]"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-[#9E3E26] hover:bg-[#80311e] text-white font-display text-xs font-bold uppercase tracking-wider rounded transition-colors shadow-sm"
-                  >
-                    Subscribe
-                  </button>
-                </form>
+                <NewsletterForm />
               </div>
 
               {/* Curated Reads Widget */}

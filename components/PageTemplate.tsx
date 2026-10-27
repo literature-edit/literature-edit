@@ -1,4 +1,4 @@
-"use client";
+import NewsletterForm from "./NewsletterForm";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -29,24 +29,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
   const firstParagraph = paragraphs[0] || "";
   const remainingParagraphs = paragraphs.slice(1);
 
-  const bgImageMap: Record<string, string> = {
-    "ib-english": "/1.png",
-    "igcse-english": "/1.png",
-    "academic-writing": "/1.png",
-    "university-mentorship": "/flower.webp",
-    "thoughtful-explorations": "/flower.webp",
-    "curated-recommendations": "/1.png",
-    "teaching-reflections": "/flower.webp",
-    "literature-in-english": "/flower.webp",
-  };
-  const bgDecoration =
-    bgImageMap[page.slug] ||
-    (page.slug.length % 2 === 0
-      ? "/1.png"
-      : "/flower.webp");
 
-  const secondaryBgDecoration =
-    bgDecoration === "/1.png" ? "/flower.webp" : "/1.png";
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] flex flex-col text-[#2E2522] relative overflow-x-clip">
@@ -133,7 +116,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                   {/* LitHub Signature Pullquote */}
                   <blockquote className="my-10 p-8 border-l-4 border-[#9E3E26] bg-[#FCFAF7] border-y border-r border-r-[#C5A880]/20 border-y-[#C5A880]/20 rounded-r-lg shadow-sm">
                     <p className="font-serif-body text-xl sm:text-2xl italic text-[#9E3E26] font-bold leading-relaxed">
-                      "{page.pullquote || 'Literature is not merely a subject to be examined; it is a discipline of attention, teaching us how to read the world with subtlety and precision.'}"
+                      &quot;{page.pullquote || 'Literature is not merely a subject to be examined; it is a discipline of attention, teaching us how to read the world with subtlety and precision.'}&quot;
                     </p>
                     <cite className="block mt-4 font-display text-xs tracking-widest text-[#2E2522]/70 uppercase not-italic font-bold">
                       — {author}, Literature Edit
@@ -181,7 +164,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                   {page.pullquote2 && (
                     <blockquote className="my-10 p-8 border-l-4 border-[#C5A880] bg-[#FCFAF7] border-y border-r border-r-[#C5A880]/20 border-y-[#C5A880]/20 rounded-r-lg shadow-sm">
                       <p className="font-serif-body text-xl sm:text-2xl italic text-[#2E2522] font-bold leading-relaxed">
-                        "{page.pullquote2}"
+                        &quot;{page.pullquote2}&quot;
                       </p>
                     </blockquote>
                   )}
@@ -216,7 +199,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                   {/* Author Bio Container (LitHub bio-container) */}
                   <div className="my-12 p-8 bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl flex flex-col sm:flex-row items-center sm:items-start gap-6 shadow-sm">
                     <div className="relative w-24 h-24 rounded-full overflow-hidden flex-shrink-0 border-2 border-[#C5A880]/40 shadow-sm">
-                      <Image
+                      <Image sizes="96px"
                         src={page.authorImage || "/asma-khan.png"}
                         alt={author}
                         fill
@@ -261,19 +244,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                 <p className="font-serif-body text-xs text-[#2E2522]/85 leading-relaxed mb-5 font-medium">
                   Subscribe to receive weekly essays, close reading notes, and academic revision strategies directly in your inbox.
                 </p>
-                <form className="space-y-3" onSubmit={(e) => e.preventDefault()}>
-                  <input
-                    type="email"
-                    placeholder="Your email address"
-                    className="w-full px-3.5 py-2.5 bg-[#FAF6F0] border border-[#C5A880]/35 rounded text-xs font-serif-body focus:outline-none focus:border-[#9E3E26]"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-[#9E3E26] hover:bg-[#80311e] text-white font-display text-xs font-bold uppercase tracking-wider rounded transition-colors shadow-sm"
-                  >
-                    Subscribe
-                  </button>
-                </form>
+                <NewsletterForm />
               </div>
 
               {/* Featured Pathways Widget */}
@@ -317,7 +288,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                         className="flex gap-4 group items-center"
                       >
                         <div className="relative w-16 h-16 rounded-md overflow-hidden flex-shrink-0 border border-[#C5A880]/25 shadow-sm">
-                          <Image
+                          <Image sizes="64px"
                             src={item.image}
                             alt={item.title}
                             fill
@@ -422,7 +393,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                   className="group flex flex-col bg-[#FAF6F0] border border-[#C5A880]/30 rounded-xl overflow-hidden p-4 shadow-sm hover:border-[#9E3E26]/40 hover:-translate-y-1 transition-all duration-300"
                 >
                   <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden mb-4 border border-[#C5A880]/20">
-                    <Image
+                    <Image sizes="(max-width: 639px) calc(100vw - 80px), (max-width: 1023px) 42vw, (max-width: 1279px) 28vw, 380px"
                       src={card.image}
                       alt={card.title}
                       fill

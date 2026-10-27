@@ -1,120 +1,24 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 
-type FeatureCard = {
-  title: string;
-  eyebrow: string;
-  description: string;
-};
-
-type AudienceCard = {
-  title: string;
-  subtitle: string;
-  description: string;
-};
-
-type OfferItem = {
-  title: string;
-  description: string;
-  link?: string;
-  image?: string;
-};
-
-type ApproachItem = {
-  title: string;
-  description: string;
-  image?: string;
-};
-
-type TestimonialItem = {
-  quote: string;
-  author?: string;
-};
-
-type SitePage = {
-  slug: string;
-  label: string;
-  eyebrow: string;
-  title: string;
-  intro: string;
-  image: string;
-  imageAlt: string;
-  highlights: FeatureCard[];
-  closingTitle: string;
-  closingText: string;
-
-  // Home Page Rich Sections
-  studioTitle?: string;
-  studioEyebrow?: string;
-  studioParagraphs?: string[];
-
-  offerTitle?: string;
-  offerItems?: OfferItem[];
-
-  myApproachTitle?: string;
-  myApproachItems?: ApproachItem[];
-
-  whySub?: string;
-  whyBody?: string;
-
-  deskTitle?: string;
-  deskIntro?: string;
-
-  testimonialsTitle?: string;
-  testimonials?: TestimonialItem[];
-
-  ctaTitle?: string;
-  ctaText?: string;
-
-  footerTagline?: string;
-  footerSubtagline?: string;
-
-  // Rich About Page Sections
-  founderName?: string;
-  founderTitle?: string;
-  founderSub?: string;
-  founderBio?: string[];
-  founderImage?: string;
-
-  storyEyebrow?: string;
-  storyTitle?: string;
-  storyParagraphs?: string[];
-
-  approachEyebrow?: string;
-  approachTitle?: string;
-  approachIntro?: string;
-  approachPoints?: string[];
-  approachOutro?: string;
-
-  audienceEyebrow?: string;
-  audienceTitle?: string;
-  audienceCards?: AudienceCard[];
-
-  beyondEyebrow?: string;
-  beyondTitle?: string;
-  beyondParagraphs?: string[];
-
-  quote?: string;
-
-  // LitHub Style Article Fields
-  author?: string;
-  authorRole?: string;
-  authorImage?: string;
-  authorBio?: string;
-  publishDate?: string;
-  readTime?: string;
-  tags?: string[];
-  pullquote?: string;
-  pullquote2?: string;
-  articleParagraphs?: string[];
-};
+import type { SitePage, FeatureCard } from "../../data/site";
+import ListEditor from "../../components/admin/ListEditor";
+import Submissions from "../../components/admin/Submissions";
+type OfferItem = NonNullable<SitePage["offerItems"]>[number];
+type ApproachItem = NonNullable<SitePage["myApproachItems"]>[number];
+type TestimonialItem = NonNullable<SitePage["testimonials"]>[number];
+type AudienceCard = NonNullable<SitePage["audienceCards"]>[number];
+type DeskCard = NonNullable<SitePage["deskCards"]>[number];
 
 export default function AdminDashboard() {
   const router = useRouter();
+  const [showSubmissions, setShowSubmissions] = useState(false);
+  const [mobilePages, setMobilePages] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [pages, setPages] = useState<SitePage[]>([]);
   const [selectedPage, setSelectedPage] = useState<SitePage | null>(null);
   const [loading, setLoading] = useState(true);
@@ -159,6 +63,7 @@ export default function AdminDashboard() {
   const [whySub, setWhySub] = useState("");
   const [whyBody, setWhyBody] = useState("");
 
+  const [deskCards, setDeskCards] = useState<DeskCard[]>([]);
   const [deskTitle, setDeskTitle] = useState("");
   const [deskIntro, setDeskIntro] = useState("");
 
@@ -197,33 +102,9 @@ export default function AdminDashboard() {
 
   const [quote, setQuote] = useState("");
 
-  useEffect(() => {
-    fetchPages();
-  }, []);
-
-  const fetchPages = async () => {
-    try {
-      const response = await fetch("/api/admin/pages");
-      if (response.status === 401) {
-        router.push("/admin/login");
-        return;
-      }
-      if (!response.ok) {
-        throw new Error("Failed to fetch pages");
-      }
-      const data = await response.json();
-      setPages(data);
-      if (data.length > 0) {
-        handleSelectPage(data[0]);
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSelectPage = (page: SitePage) => {
+  const handleSelectPage = useCallback((page: SitePage) => {
+    setShowSubmissions(false);
+    setMobilePages(false);
     setSelectedPage(page);
     setLabel(page.label || "");
     setEyebrow(page.eyebrow || "");
@@ -333,6 +214,7 @@ export default function AdminDashboard() {
         "Here, literature is explored not only as a subject, but as a way of thinking. Every lesson, editorial project, and mentoring session is guided by patience, precision, and an enduring appreciation for ideas."
     );
 
+    setDeskCards(page.deskCards || []);
     setDeskTitle(page.deskTitle || "From the Literary Desk");
     setDeskIntro(
       page.deskIntro ||
@@ -447,11 +329,31 @@ export default function AdminDashboard() {
     );
 
     setSaveStatus(null);
-  };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch("/api/admin/pages", { signal: controller.signal, cache: "no-store" });
+        if (response.status === 401) { router.replace("/admin/login"); return; }
+        if (!response.ok) throw new Error("Unable to load pages. Please reload to try again.");
+        const data: SitePage[] = await response.json();
+        setPages(data);
+        if (data.length) handleSelectPage(data[0]);
+      } catch (error) {
+        if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Unable to load pages");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [router, handleSelectPage]);
 
   const handleImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    targetField: "main" | "founder" = "main"
+    targetField: "main" | "founder" | "author" = "main"
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -475,41 +377,17 @@ export default function AdminDashboard() {
 
       if (targetField === "founder") {
         setFounderImage(data.url);
+      } else if (targetField === "author") {
+        setAuthorImage(data.url);
       } else {
         setImage(data.url);
       }
       setSaveStatus({ type: "success", msg: "Image uploaded to Cloudinary successfully!" });
-    } catch (err: any) {
-      setSaveStatus({ type: "error", msg: err.message || "Upload failed" });
+    } catch (err: unknown) {
+      setSaveStatus({ type: "error", msg: err instanceof Error ? err.message : "Upload failed" });
     } finally {
       setUploading(false);
     }
-  };
-
-  const handleHighlightChange = (index: number, key: keyof FeatureCard, value: string) => {
-    const updated = [...highlights];
-    updated[index] = { ...updated[index], [key]: value };
-    setHighlights(updated);
-  };
-
-  const addHighlight = () => {
-    setHighlights([...highlights, { title: "", eyebrow: "", description: "" }]);
-  };
-
-  const removeHighlight = (index: number) => {
-    setHighlights(highlights.filter((_, i) => i !== index));
-  };
-
-  const handleOfferItemChange = (index: number, key: keyof OfferItem, value: string) => {
-    const updated = [...offerItems];
-    updated[index] = { ...updated[index], [key]: value };
-    setOfferItems(updated);
-  };
-
-  const handleApproachItemChange = (index: number, key: keyof ApproachItem, value: string) => {
-    const updated = [...myApproachItems];
-    updated[index] = { ...updated[index], [key]: value };
-    setMyApproachItems(updated);
   };
 
   const handleTestimonialChange = (index: number, key: keyof TestimonialItem, value: string) => {
@@ -533,7 +411,7 @@ export default function AdminDashboard() {
     setSaving(true);
     setSaveStatus(null);
 
-    const payload: any = {
+    const payload: SitePage = {
       slug: selectedPage.slug,
       label,
       eyebrow,
@@ -578,6 +456,7 @@ export default function AdminDashboard() {
 
       payload.deskTitle = deskTitle;
       payload.deskIntro = deskIntro;
+      payload.deskCards = deskCards;
 
       payload.testimonialsTitle = testimonialsTitle;
       payload.testimonials = testimonials;
@@ -643,8 +522,8 @@ export default function AdminDashboard() {
       setPages(
         pages.map((p) => (p.slug === selectedPage.slug ? { ...p, ...payload } : p))
       );
-    } catch (err: any) {
-      setSaveStatus({ type: "error", msg: err.message || "Save failed" });
+    } catch (err: unknown) {
+      setSaveStatus({ type: "error", msg: err instanceof Error ? err.message : "Save failed" });
     } finally {
       setSaving(false);
     }
@@ -652,11 +531,12 @@ export default function AdminDashboard() {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/admin/logout", { method: "POST" });
+      const response = await fetch("/api/admin/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Unable to sign out. Please try again.");
       router.push("/admin/login");
       router.refresh();
     } catch (err) {
-      console.error("Logout failed:", err);
+      setSaveStatus({ type: "error", msg: err instanceof Error ? err.message : "Unable to sign out" });
     }
   };
 
@@ -672,7 +552,7 @@ export default function AdminDashboard() {
   const isAboutPage = selectedPage?.slug === "about";
 
   return (
-    <div className="flex flex-col md:flex-row h-screen bg-[#FAF6F0] relative overflow-hidden">
+    <div className="flex flex-col md:flex-row h-dvh bg-[#FAF6F0] relative overflow-hidden">
       {/* Background texture overlay */}
       <div
         className="absolute inset-0 pointer-events-none z-0 opacity-15"
@@ -684,8 +564,9 @@ export default function AdminDashboard() {
         }}
       />
       {/* Sidebar - Pages list */}
-      <aside className="w-full md:w-64 h-full overflow-y-auto bg-[#FAF6F0]/90 backdrop-blur-sm border-r border-[#2E2522]/10 p-6 flex flex-col justify-between relative z-10 shrink-0">
-        <div>
+      <aside className={`${mobilePages ? "h-[45dvh]" : "h-auto"} md:h-full w-full md:w-64 overflow-y-auto bg-[#FAF6F0]/90 backdrop-blur-sm border-r border-[#2E2522]/10 p-6 flex flex-col justify-between relative z-10 shrink-0`}>
+        <button type="button" className="md:hidden text-left text-[#9E3E26]" aria-expanded={mobilePages} onClick={() => setMobilePages(open => !open)}>Choose a page</button>
+        <div className={mobilePages ? "" : "hidden md:block"}>
           {/* Brand */}
           <div className="flex items-center gap-3 mb-8">
             <svg className="w-5 h-5 text-[#9E3E26]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -700,10 +581,12 @@ export default function AdminDashboard() {
           <h2 className="text-[10px] font-sans font-black text-[#2E2522]/60 mb-4">
             Pages
           </h2>
+          <button type="button" className="mb-4 text-sm text-[#9E3E26]" onClick={() => { setShowSubmissions(true); setMobilePages(false); }}>Inquiries &amp; subscribers</button>
           <nav className="space-y-1">
             {pages.map((page) => (
               <button
                 key={page.slug}
+                disabled={uploading || saving}
                 onClick={() => handleSelectPage(page)}
                 className={`w-full text-left px-4 py-2.5 rounded font-serif-body font-bold text-sm transition-colors ${
                   selectedPage?.slug === page.slug
@@ -728,8 +611,10 @@ export default function AdminDashboard() {
       </aside>
 
       {/* Main content - Page form */}
-      <main className="flex-1 h-full overflow-y-auto p-6 md:p-10 max-w-5xl relative z-10">
-        {selectedPage ? (
+      <main className="flex-1 min-h-0 min-w-0 md:h-full overflow-y-auto p-6 md:p-10 max-w-5xl relative z-10">
+        {loadError && <p role="alert" className="text-[#9E3E26]">{loadError}</p>}
+        <button type="button" className="md:hidden mb-4 text-sm text-[#9E3E26]" onClick={() => setShowSubmissions(value => !value)}>{showSubmissions ? "Back to editor" : "Inquiries & subscribers"}</button>
+        {showSubmissions ? <Submissions /> : selectedPage ? (
           <div>
             <div className="flex justify-between items-center mb-8 pb-4 border-b border-[#2E2522]/10">
               <div>
@@ -771,10 +656,10 @@ export default function AdminDashboard() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                    <label htmlFor="admin-input-672" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Navigation Label
                     </label>
-                    <input
+                    <input id="admin-input-672"
                       type="text"
                       required
                       value={label}
@@ -784,10 +669,10 @@ export default function AdminDashboard() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                    <label htmlFor="admin-input-685" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Eyebrow / Subtitle Accent
                     </label>
-                    <input
+                    <input id="admin-input-685"
                       type="text"
                       value={eyebrow}
                       onChange={(e) => setEyebrow(e.target.value)}
@@ -797,10 +682,10 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                  <label htmlFor="admin-input-698" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                     Hero Title
                   </label>
-                  <input
+                  <input id="admin-input-698"
                     type="text"
                     required
                     value={title}
@@ -810,10 +695,10 @@ export default function AdminDashboard() {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                  <label htmlFor="admin-input-711" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                     Hero Introductory / Overview Text
                   </label>
-                  <textarea
+                  <textarea id="admin-input-711"
                     rows={4}
                     required
                     value={intro}
@@ -832,10 +717,10 @@ export default function AdminDashboard() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-733" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Author Name
                       </label>
-                      <input
+                      <input id="admin-input-733"
                         type="text"
                         value={author}
                         onChange={(e) => setAuthor(e.target.value)}
@@ -843,10 +728,10 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-744" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Author Role / Subtitle
                       </label>
-                      <input
+                      <input id="admin-input-744"
                         type="text"
                         value={authorRole}
                         onChange={(e) => setAuthorRole(e.target.value)}
@@ -857,10 +742,10 @@ export default function AdminDashboard() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-758" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Publish Date
                       </label>
-                      <input
+                      <input id="admin-input-758"
                         type="text"
                         value={publishDate}
                         onChange={(e) => setPublishDate(e.target.value)}
@@ -868,10 +753,10 @@ export default function AdminDashboard() {
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-769" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Read Time (e.g. 5 min read)
                       </label>
-                      <input
+                      <input id="admin-input-769"
                         type="text"
                         value={readTime}
                         onChange={(e) => setReadTime(e.target.value)}
@@ -881,22 +766,23 @@ export default function AdminDashboard() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                    <label htmlFor="admin-input-782" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Author Avatar Image Path / URL
                     </label>
-                    <input
+                    <input id="admin-input-782"
                       type="text"
                       value={authorImage}
                       onChange={(e) => setAuthorImage(e.target.value)}
                       className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                     />
+                    <label className="block text-xs mt-3">Upload author avatar<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={uploading} onChange={e => handleImageUpload(e, "author")} className="block w-full mt-2" /></label>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                    <label htmlFor="admin-input-795" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Author Biography Text
                     </label>
-                    <textarea
+                    <textarea id="admin-input-795"
                       rows={3}
                       value={authorBio}
                       onChange={(e) => setAuthorBio(e.target.value)}
@@ -905,10 +791,10 @@ export default function AdminDashboard() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                    <label htmlFor="admin-input-807" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Article Tags (Comma-separated)
                     </label>
-                    <input
+                    <input id="admin-input-807"
                       type="text"
                       value={tagsText}
                       onChange={(e) => setTagsText(e.target.value)}
@@ -918,10 +804,10 @@ export default function AdminDashboard() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                    <label htmlFor="admin-input-820" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Primary Pullquote (Red Border Quote)
                     </label>
-                    <textarea
+                    <textarea id="admin-input-820"
                       rows={2}
                       value={pullquote}
                       onChange={(e) => setPullquote(e.target.value)}
@@ -930,10 +816,10 @@ export default function AdminDashboard() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                    <label htmlFor="admin-input-832" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Secondary Pullquote
                     </label>
-                    <textarea
+                    <textarea id="admin-input-832"
                       rows={2}
                       value={pullquote2}
                       onChange={(e) => setPullquote2(e.target.value)}
@@ -942,10 +828,10 @@ export default function AdminDashboard() {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans font-black text-[#9E3E26] mb-2 uppercase tracking-wider font-bold">
+                    <label htmlFor="admin-input-844" className="block text-[10px] font-sans font-black text-[#9E3E26] mb-2 uppercase tracking-wider font-bold">
                       Full Article Body Paragraphs (Separate paragraphs with double newlines \n\n)
                     </label>
-                    <textarea
+                    <textarea id="admin-input-844"
                       rows={10}
                       value={articleParagraphsText}
                       onChange={(e) => setArticleParagraphsText(e.target.value)}
@@ -966,10 +852,10 @@ export default function AdminDashboard() {
                     </h3>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-868" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Section Title
                       </label>
-                      <input
+                      <input id="admin-input-868"
                         type="text"
                         value={studioTitle}
                         onChange={(e) => setStudioTitle(e.target.value)}
@@ -978,10 +864,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-880" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Paragraphs (Separate paragraphs with double newlines)
                       </label>
-                      <textarea
+                      <textarea id="admin-input-880"
                         rows={5}
                         value={studioParagraphsText}
                         onChange={(e) => setStudioParagraphsText(e.target.value)}
@@ -997,10 +883,10 @@ export default function AdminDashboard() {
                     </h3>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-899" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Section Title
                       </label>
-                      <input
+                      <input id="admin-input-899"
                         type="text"
                         value={offerTitle}
                         onChange={(e) => setOfferTitle(e.target.value)}
@@ -1008,29 +894,7 @@ export default function AdminDashboard() {
                       />
                     </div>
 
-                    <div className="space-y-4">
-                      {offerItems.map((item, idx) => (
-                        <div key={idx} className="p-4 border border-[#2E2522]/15 rounded bg-white space-y-3">
-                          <label className="block text-[9px] font-sans font-black text-[#9E3E26] uppercase">
-                            Offer Card {idx + 1}
-                          </label>
-                          <input
-                            type="text"
-                            value={item.title}
-                            onChange={(e) => handleOfferItemChange(idx, "title", e.target.value)}
-                            className="w-full px-3 py-1.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-xs rounded font-bold"
-                            placeholder="Title"
-                          />
-                          <textarea
-                            rows={2}
-                            value={item.description}
-                            onChange={(e) => handleOfferItemChange(idx, "description", e.target.value)}
-                            className="w-full px-3 py-1.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-xs rounded"
-                            placeholder="Description"
-                          />
-                        </div>
-                      ))}
-                    </div>
+                    <ListEditor title="Offer cards" items={offerItems} onChange={setOfferItems} empty={{ title: "", description: "", link: "", image: "" }} fields={[{ key: "title", label: "Title" }, { key: "description", label: "Description", multiline: true }, { key: "link", label: "Link" }, { key: "image", label: "Image URL" }]} />
                   </div>
 
                   {/* Section 4: My Approach */}
@@ -1040,10 +904,10 @@ export default function AdminDashboard() {
                     </h3>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-942" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Approach Section Title
                       </label>
-                      <input
+                      <input id="admin-input-942"
                         type="text"
                         value={myApproachTitle}
                         onChange={(e) => setMyApproachTitle(e.target.value)}
@@ -1051,29 +915,7 @@ export default function AdminDashboard() {
                       />
                     </div>
 
-                    <div className="space-y-4">
-                      {myApproachItems.map((item, idx) => (
-                        <div key={idx} className="p-4 border border-[#2E2522]/15 rounded bg-white space-y-3">
-                          <label className="block text-[9px] font-sans font-black text-[#9E3E26] uppercase">
-                            Approach Pillar {idx + 1}
-                          </label>
-                          <input
-                            type="text"
-                            value={item.title}
-                            onChange={(e) => handleApproachItemChange(idx, "title", e.target.value)}
-                            className="w-full px-3 py-1.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-xs rounded font-bold"
-                            placeholder="Title (e.g. Personalised)"
-                          />
-                          <textarea
-                            rows={2}
-                            value={item.description}
-                            onChange={(e) => handleApproachItemChange(idx, "description", e.target.value)}
-                            className="w-full px-3 py-1.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-xs rounded"
-                            placeholder="Description"
-                          />
-                        </div>
-                      ))}
-                    </div>
+                    <ListEditor title="Approach cards" items={myApproachItems} onChange={setMyApproachItems} empty={{ title: "", description: "", image: "" }} fields={[{ key: "title", label: "Title" }, { key: "description", label: "Description", multiline: true }, { key: "image", label: "Image URL" }]} />
                   </div>
 
                   {/* Section 5: Why Literature Edit? */}
@@ -1083,10 +925,10 @@ export default function AdminDashboard() {
                     </h3>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-985" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Subtitle / Tagline
                       </label>
-                      <input
+                      <input id="admin-input-985"
                         type="text"
                         value={whySub}
                         onChange={(e) => setWhySub(e.target.value)}
@@ -1095,10 +937,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-997" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Section 5 Body Text
                       </label>
-                      <textarea
+                      <textarea id="admin-input-997"
                         rows={3}
                         value={whyBody}
                         onChange={(e) => setWhyBody(e.target.value)}
@@ -1114,10 +956,10 @@ export default function AdminDashboard() {
                     </h3>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1016" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Section Title
                       </label>
-                      <input
+                      <input id="admin-input-1016"
                         type="text"
                         value={deskTitle}
                         onChange={(e) => setDeskTitle(e.target.value)}
@@ -1126,10 +968,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1028" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Desk Overview Intro
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1028"
                         rows={2}
                         value={deskIntro}
                         onChange={(e) => setDeskIntro(e.target.value)}
@@ -1154,10 +996,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1056" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Testimonials Section Title
                       </label>
-                      <input
+                      <input id="admin-input-1056"
                         type="text"
                         value={testimonialsTitle}
                         onChange={(e) => setTestimonialsTitle(e.target.value)}
@@ -1176,10 +1018,10 @@ export default function AdminDashboard() {
                             Remove
                           </button>
                           <div>
-                            <label className="block text-[9px] font-sans font-black text-[#2E2522]/80 mb-1">
+                            <label htmlFor={`admin-input-1078-${idx}`} className="block text-[9px] font-sans font-black text-[#2E2522]/80 mb-1">
                               Student Quote
                             </label>
-                            <textarea
+                            <textarea id={`admin-input-1078-${idx}`}
                               rows={2}
                               value={t.quote}
                               onChange={(e) => handleTestimonialChange(idx, "quote", e.target.value)}
@@ -1187,10 +1029,10 @@ export default function AdminDashboard() {
                             />
                           </div>
                           <div>
-                            <label className="block text-[9px] font-sans font-black text-[#2E2522]/80 mb-1">
+                            <label htmlFor={`admin-input-1089-${idx}`} className="block text-[9px] font-sans font-black text-[#2E2522]/80 mb-1">
                               Author Credit / Role
                             </label>
-                            <input
+                            <input id={`admin-input-1089-${idx}`}
                               type="text"
                               value={t.author}
                               onChange={(e) => handleTestimonialChange(idx, "author", e.target.value)}
@@ -1210,10 +1052,10 @@ export default function AdminDashboard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1112" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Final CTA Title
                         </label>
-                        <input
+                        <input id="admin-input-1112"
                           type="text"
                           value={ctaTitle}
                           onChange={(e) => setCtaTitle(e.target.value)}
@@ -1221,10 +1063,10 @@ export default function AdminDashboard() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1123" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Footer Main Tagline
                         </label>
-                        <input
+                        <input id="admin-input-1123"
                           type="text"
                           value={footerTagline}
                           onChange={(e) => setFooterTagline(e.target.value)}
@@ -1234,10 +1076,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1136" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Final CTA Body Text
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1136"
                         rows={2}
                         value={ctaText}
                         onChange={(e) => setCtaText(e.target.value)}
@@ -1246,10 +1088,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1148" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Footer Sub-tagline / Bullet List
                       </label>
-                      <input
+                      <input id="admin-input-1148"
                         type="text"
                         value={footerSubtagline}
                         onChange={(e) => setFooterSubtagline(e.target.value)}
@@ -1271,10 +1113,10 @@ export default function AdminDashboard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1173" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Founder Section Title
                         </label>
-                        <input
+                        <input id="admin-input-1173"
                           type="text"
                           value={founderTitle}
                           onChange={(e) => setFounderTitle(e.target.value)}
@@ -1282,10 +1124,10 @@ export default function AdminDashboard() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1184" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Founder Role / Subtitle
                         </label>
-                        <input
+                        <input id="admin-input-1184"
                           type="text"
                           value={founderSub}
                           onChange={(e) => setFounderSub(e.target.value)}
@@ -1295,10 +1137,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1197" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Founder Bio Paragraphs (Separate paragraphs with double newlines)
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1197"
                         rows={6}
                         value={founderBioText}
                         onChange={(e) => setFounderBioText(e.target.value)}
@@ -1307,11 +1149,11 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1210" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Founder Image URL
                       </label>
                       <div className="flex gap-4 items-center">
-                        <input
+                        <input id="admin-input-1210"
                           type="text"
                           value={founderImage}
                           onChange={(e) => setFounderImage(e.target.value)}
@@ -1319,7 +1161,8 @@ export default function AdminDashboard() {
                         />
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/png,image/jpeg,image/gif,image/webp"
+                          disabled={uploading}
                           onChange={(e) => handleImageUpload(e, "founder")}
                           className="text-xs text-[#2E2522]/80 file:mr-2 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-display file:font-bold file:bg-[#9E3E26] file:text-[#FAF6F0] cursor-pointer"
                         />
@@ -1335,10 +1178,10 @@ export default function AdminDashboard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1238" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Story Eyebrow
                         </label>
-                        <input
+                        <input id="admin-input-1238"
                           type="text"
                           value={storyEyebrow}
                           onChange={(e) => setStoryEyebrow(e.target.value)}
@@ -1346,10 +1189,10 @@ export default function AdminDashboard() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1249" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Story Section Title
                         </label>
-                        <input
+                        <input id="admin-input-1249"
                           type="text"
                           value={storyTitle}
                           onChange={(e) => setStoryTitle(e.target.value)}
@@ -1359,10 +1202,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1262" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Story Paragraphs (Separate paragraphs with double newlines)
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1262"
                         rows={6}
                         value={storyParagraphsText}
                         onChange={(e) => setStoryParagraphsText(e.target.value)}
@@ -1379,10 +1222,10 @@ export default function AdminDashboard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1282" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Approach Eyebrow
                         </label>
-                        <input
+                        <input id="admin-input-1282"
                           type="text"
                           value={approachEyebrow}
                           onChange={(e) => setApproachEyebrow(e.target.value)}
@@ -1390,10 +1233,10 @@ export default function AdminDashboard() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1293" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Approach Title
                         </label>
-                        <input
+                        <input id="admin-input-1293"
                           type="text"
                           value={approachTitle}
                           onChange={(e) => setApproachTitle(e.target.value)}
@@ -1403,10 +1246,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1306" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Approach Intro Text
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1306"
                         rows={2}
                         value={approachIntro}
                         onChange={(e) => setApproachIntro(e.target.value)}
@@ -1415,10 +1258,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1318" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Approach Outro Statement
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1318"
                         rows={2}
                         value={approachOutro}
                         onChange={(e) => setApproachOutro(e.target.value)}
@@ -1435,10 +1278,10 @@ export default function AdminDashboard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1338" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Audience Eyebrow
                         </label>
-                        <input
+                        <input id="admin-input-1338"
                           type="text"
                           value={audienceEyebrow}
                           onChange={(e) => setAudienceEyebrow(e.target.value)}
@@ -1446,10 +1289,10 @@ export default function AdminDashboard() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1349" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Audience Title
                         </label>
-                        <input
+                        <input id="admin-input-1349"
                           type="text"
                           value={audienceTitle}
                           onChange={(e) => setAudienceTitle(e.target.value)}
@@ -1467,10 +1310,10 @@ export default function AdminDashboard() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1370" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Beyond Teaching Eyebrow
                         </label>
-                        <input
+                        <input id="admin-input-1370"
                           type="text"
                           value={beyondEyebrow}
                           onChange={(e) => setBeyondEyebrow(e.target.value)}
@@ -1478,10 +1321,10 @@ export default function AdminDashboard() {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                        <label htmlFor="admin-input-1381" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                           Beyond Teaching Title
                         </label>
-                        <input
+                        <input id="admin-input-1381"
                           type="text"
                           value={beyondTitle}
                           onChange={(e) => setBeyondTitle(e.target.value)}
@@ -1491,10 +1334,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1394" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Beyond Teaching Paragraphs (Separate paragraphs with double newlines)
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1394"
                         rows={6}
                         value={beyondParagraphsText}
                         onChange={(e) => setBeyondParagraphsText(e.target.value)}
@@ -1510,10 +1353,10 @@ export default function AdminDashboard() {
                     </h3>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1413" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Closing Quote Text
                       </label>
-                      <textarea
+                      <textarea id="admin-input-1413"
                         rows={3}
                         value={quote}
                         onChange={(e) => setQuote(e.target.value)}
@@ -1533,7 +1376,9 @@ export default function AdminDashboard() {
                 <div className="flex flex-col sm:flex-row gap-6 items-start">
                   {image && (
                     <div className="relative w-48 h-32 overflow-hidden border border-[#2E2522]/10 rounded">
-                      <img
+                      <Image
+                        fill
+                        sizes="192px"
                         src={image}
                         alt="Preview"
                         className="object-cover w-full h-full"
@@ -1543,10 +1388,10 @@ export default function AdminDashboard() {
 
                   <div className="flex-1 space-y-4">
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1448" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Image URL
                       </label>
-                      <input
+                      <input id="admin-input-1448"
                         type="text"
                         value={image}
                         onChange={(e) => setImage(e.target.value)}
@@ -1556,10 +1401,10 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1461" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Image Alternative Text (SEO & Accessibility)
                       </label>
-                      <input
+                      <input id="admin-input-1461"
                         type="text"
                         value={imageAlt}
                         onChange={(e) => setImageAlt(e.target.value)}
@@ -1569,12 +1414,12 @@ export default function AdminDashboard() {
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
+                      <label htmlFor="admin-input-1474" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                         Upload New Hero Image to Cloudinary
                       </label>
-                      <input
+                      <input id="admin-input-1474"
                         type="file"
-                        accept="image/*"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
                         onChange={(e) => handleImageUpload(e, "main")}
                         className="text-xs font-serif-body text-[#2E2522]/80 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-display file:font-bold file:tracking-wider file:bg-[#9E3E26] file:text-[#FAF6F0] file:hover:bg-[#85321E] cursor-pointer"
                         disabled={uploading}
@@ -1585,11 +1430,26 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+
+              <ListEditor title="Highlights" items={highlights} onChange={setHighlights} empty={{ title: "", eyebrow: "", description: "" }} fields={[{ key: "title", label: "Title" }, { key: "eyebrow", label: "Eyebrow" }, { key: "description", label: "Description", multiline: true }]} />
+              <section className="space-y-4 border border-[#C5A880]/40 rounded p-6">
+                <label className="block">Closing title<input value={closingTitle} onChange={e => setClosingTitle(e.target.value)} className="block w-full p-2 border rounded" /></label>
+                <label className="block">Closing text<textarea value={closingText} onChange={e => setClosingText(e.target.value)} className="block w-full p-2 border rounded" /></label>
+              </section>
+              {isHomePage && <>
+                <label className="block">Studio eyebrow<input value={studioEyebrow} onChange={e => setStudioEyebrow(e.target.value)} className="block w-full p-2 border rounded" /></label>
+                <ListEditor title="Desk cards" items={deskCards} onChange={setDeskCards} empty={{ label: "", title: "", excerpt: "", image: "", link: "" }} fields={[{ key: "label", label: "Label" }, { key: "title", label: "Title" }, { key: "excerpt", label: "Excerpt", multiline: true }, { key: "image", label: "Image URL" }, { key: "link", label: "Link" }]} />
+              </>}
+              {isAboutPage && <>
+                <div><label htmlFor="admin-approach-points" className="block">Approach points (one per line)</label><textarea id="admin-approach-points" value={approachPoints.join("\n")} onChange={e => setApproachPoints(e.target.value.split("\n"))} rows={5} className="block w-full p-2 border rounded" /></div>
+                <ListEditor title="Audience cards" items={audienceCards} onChange={setAudienceCards} empty={{ title: "", subtitle: "", description: "" }} fields={[{ key: "title", label: "Title" }, { key: "subtitle", label: "Subtitle" }, { key: "description", label: "Description", multiline: true }]} />
+              </>}
+
               {/* Submit Buttons */}
               <div className="flex justify-end pt-4">
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || uploading}
                   className="px-8 py-4 bg-[#9E3E26] text-[#FAF6F0] hover:bg-[#85321E] transition-colors rounded text-xs font-display font-bold tracking-[0.2em] uppercase disabled:bg-gray-400 cursor-pointer"
                 >
                   {saving ? "Saving Changes..." : "Save Page Content"}

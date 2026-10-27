@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 export default function AdminLogin() {
@@ -9,7 +8,6 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,8 +30,8 @@ export default function AdminLogin() {
       }
 
       window.location.href = "/admin";
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An unexpected error occurred");
     } finally {
       setLoading(false);
     }
@@ -76,10 +74,12 @@ export default function AdminLogin() {
 
         <form onSubmit={handleLogin} className="space-y-6">
           <div>
-            <label className="block text-[11px] tracking-[0.2em] font-display font-bold uppercase text-[#2E2522] mb-2">
+            <label htmlFor="admin-username" className="block text-[11px] tracking-[0.2em] font-display font-bold uppercase text-[#2E2522] mb-2">
               Username
             </label>
             <input
+              id="admin-username"
+              autoComplete="username"
               type="text"
               required
               value={username}
@@ -90,10 +90,12 @@ export default function AdminLogin() {
           </div>
 
           <div>
-            <label className="block text-[11px] tracking-[0.2em] font-display font-bold uppercase text-[#2E2522] mb-2">
+            <label htmlFor="admin-password" className="block text-[11px] tracking-[0.2em] font-display font-bold uppercase text-[#2E2522] mb-2">
               Password
             </label>
             <input
+              id="admin-password"
+              autoComplete="current-password"
               type="password"
               required
               value={password}

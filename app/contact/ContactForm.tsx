@@ -11,6 +11,8 @@ export default function ContactForm() {
   });
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
+  const [error, setError] = useState("");
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -20,16 +22,19 @@ export default function ContactForm() {
     e.preventDefault();
     setStatus("sending");
 
-    // Simulate sending email query
-    setTimeout(() => {
-      setStatus("success");
-      setFormData({
-        name: "",
-        email: "",
-        subject: "programmes",
-        message: "",
+    setError("");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(formData),
       });
-    }, 1200);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to receive your inquiry");
+      setStatus("success");
+      setFormData({ name: "", email: "", subject: "programmes", message: "" });
+    } catch (error) {
+      setStatus("error");
+      setError(error instanceof Error ? error.message : "Please try again or contact us by email.");
+    }
   };
 
   return (
@@ -45,10 +50,10 @@ export default function ContactForm() {
             </svg>
           </div>
           <h3 className="font-display text-lg font-bold text-[#9E3E26] uppercase tracking-wider mb-2">
-            Message Sent
+            Message received
           </h3>
           <p className="font-serif-body text-[14px] leading-relaxed text-[#2E2522]/80 max-w-sm">
-            Thank you for reaching out. We will read your inquiry carefully and get back to you within 24 hours.
+            Thank you for reaching out. Your inquiry has been received by the studio. We will review it and reply to your email.
           </p>
           <button
             onClick={() => setStatus("idle")}
@@ -59,6 +64,7 @@ export default function ContactForm() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-6">
+          {error && <p role="alert" className="text-sm text-[#9E3E26]">{error}</p>}
           <h3 className="font-display text-lg font-bold text-[#9E3E26] uppercase tracking-wider mb-6 pb-2 border-b border-[#C5A880]/20">
             Submit a Query
           </h3>
@@ -128,7 +134,7 @@ export default function ContactForm() {
               rows={4}
               value={formData.message}
               onChange={handleChange}
-              placeholder="Please details the syllabus, target goals, or share writing manuscript details..."
+              placeholder="Please detail the syllabus, target goals, or share writing manuscript details..."
               className="w-full bg-[#FAF6F0]/80 border border-[#C5A880]/40 rounded px-4 py-3 font-serif-body text-[14px] text-[#2E2522] focus:outline-none focus:border-[#9E3E26]/75 focus:ring-1 focus:ring-[#9E3E26]/75 placeholder-[#2E2522]/40 resize-y"
             />
           </div>
