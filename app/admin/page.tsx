@@ -356,7 +356,10 @@ export default function AdminDashboard() {
     targetField: "main" | "founder" | "author" = "main"
   ) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || !selectedPage || uploading || saving) return;
+    const input = e.currentTarget;
+    const slug = selectedPage.slug;
+    const field = targetField === "founder" ? "founderImage" : targetField === "author" ? "authorImage" : "image";
 
     setUploading(true);
     setSaveStatus(null);
@@ -375,6 +378,24 @@ export default function AdminDashboard() {
         throw new Error(data.error || "Failed to upload image");
       }
 
+      if (typeof data.url !== "string" || !data.url.startsWith("https://res.cloudinary.com/")) {
+        throw new Error("The upload did not return a valid image URL. Please try again.");
+      }
+
+      const saveResponse = await fetch("/api/admin/pages", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, [field]: data.url }),
+      });
+      if (!saveResponse.ok) {
+        const saveData = await saveResponse.json().catch(() => null);
+        throw new Error(saveData?.error || "Image uploaded, but could not be saved to the page. Please try again.");
+      }
+
+      setPages(previous => previous.map(page => page.slug === slug ? { ...page, [field]: data.url } : page));
+      setSelectedPage(previous => previous?.slug === slug ? { ...previous, [field]: data.url } : previous);
+      router.refresh();
+
       if (targetField === "founder") {
         setFounderImage(data.url);
       } else if (targetField === "author") {
@@ -382,10 +403,11 @@ export default function AdminDashboard() {
       } else {
         setImage(data.url);
       }
-      setSaveStatus({ type: "success", msg: "Image uploaded to Cloudinary successfully!" });
+      setSaveStatus({ type: "success", msg: "Image saved to the page successfully!" });
     } catch (err: unknown) {
       setSaveStatus({ type: "error", msg: err instanceof Error ? err.message : "Upload failed" });
     } finally {
+      input.value = "";
       setUploading(false);
     }
   };
@@ -406,7 +428,7 @@ export default function AdminDashboard() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPage) return;
+    if (!selectedPage || uploading || saving) return;
 
     setSaving(true);
     setSaveStatus(null);
@@ -775,7 +797,7 @@ export default function AdminDashboard() {
                       onChange={(e) => setAuthorImage(e.target.value)}
                       className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                     />
-                    <label className="block text-xs mt-3">Upload author avatar<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={uploading} onChange={e => handleImageUpload(e, "author")} className="block w-full mt-2" /></label>
+                    <label className="block text-xs mt-3">Upload author avatar<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={uploading || saving} onChange={e => handleImageUpload(e, "author")} className="block w-full mt-2" /></label>
                   </div>
 
                   <div>
@@ -1162,7 +1184,7 @@ export default function AdminDashboard() {
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/gif,image/webp"
-                          disabled={uploading}
+                          disabled={uploading || saving}
                           onChange={(e) => handleImageUpload(e, "founder")}
                           className="text-xs text-[#2E2522]/80 file:mr-2 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-display file:font-bold file:bg-[#9E3E26] file:text-[#FAF6F0] cursor-pointer"
                         />
@@ -1422,8 +1444,9 @@ export default function AdminDashboard() {
                         accept="image/png,image/jpeg,image/gif,image/webp"
                         onChange={(e) => handleImageUpload(e, "main")}
                         className="text-xs font-serif-body text-[#2E2522]/80 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-display file:font-bold file:tracking-wider file:bg-[#9E3E26] file:text-[#FAF6F0] file:hover:bg-[#85321E] cursor-pointer"
-                        disabled={uploading}
+                        disabled={uploading || saving}
                       />
+                      <p className="mt-2 text-xs font-serif-body text-[#2E2522]/70">PNG, JPEG, GIF or WebP, up to 5 MB. Uploading automatically saves this image to the page.</p>
                       {uploading && <span className="text-xs italic text-[#9E3E26] ml-2">Uploading to Cloudinary...</span>}
                     </div>
                   </div>

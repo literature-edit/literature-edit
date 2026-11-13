@@ -10,6 +10,7 @@ vi.mock('../../lib/mongodb', () => ({ default: Promise.resolve({ db: () => ({ co
 }) }) }) }));
 vi.mock('../../lib/seed', () => ({ seedDatabase: vi.fn() }));
 vi.mock('cloudinary', () => ({ v2: { config: vi.fn(), uploader: { upload: mocks.upload } } }));
+import { revalidatePath } from 'next/cache';
 import { GET, PUT } from '../../app/api/admin/pages/route';
 import { POST as login } from '../../app/api/admin/login/route';
 import { POST as logout } from '../../app/api/admin/logout/route';
@@ -87,4 +88,24 @@ it('rejects non-image uploads before contacting Cloudinary', async () => {
   form.append('file', new File(['plain text'], 'test.txt', { type: 'text/plain' }));
   expect((await upload(new Request('http://localhost/api/admin/upload', { method: 'POST', body: form }))).status).toBe(400);
   expect(mocks.upload).not.toHaveBeenCalled();
+});
+
+it('saves successive hero replacements without overwriting other page content', async () => {
+  mocks.updateOne.mockResolvedValue({ acknowledged: true });
+  const images = [
+    'https://res.cloudinary.com/studio/image/upload/v1/first.png',
+    'https://res.cloudinary.com/studio/image/upload/v2/second.png',
+  ];
+  for (const image of images) {
+    const response = await PUT(request('/api/admin/pages', { slug: 'home', image }));
+    expect(response.status).toBe(200);
+    expect(mocks.updateOne).toHaveBeenLastCalledWith(
+      { slug: 'home' }, { $set: { image } }, { upsert: true },
+    );
+  }
+  expect(revalidatePath).toHaveBeenCalledTimes(2);
+  expect(revalidatePath).toHaveBeenLastCalledWith('/', 'layout');
+  mocks.findOne.mockResolvedValue({ slug: 'home', image: images[1] });
+  const response = await GET(new Request('http://localhost/api/admin/pages?slug=home'));
+  expect(await response.json()).toMatchObject({ image: images[1] });
 });
