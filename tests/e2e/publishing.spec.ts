@@ -86,6 +86,66 @@ test('page content cards can be edited, reordered, added and given an uploaded i
   }
 });
 
+const uploadedUrl = 'https://res.cloudinary.com/demo/qa-remove.png';
+const picture = { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('mock') };
+
+for (const { slug, field, upload, original } of [
+  { slug: 'ib-english', field: 'image', upload: 'Upload New Hero Image to Cloudinary', original: '/desk-books.png' },
+  { slug: 'ib-english', field: 'authorImage', upload: 'Upload author avatar', original: '/asma-khan.png' },
+  { slug: 'about', field: 'founderImage', upload: '', original: '/about.webp' },
+]) {
+  test(`one click removes an uploaded picture: ${slug} ${field}`, async ({ page }) => {
+    await login(page);
+    await page.route('**/api/admin/upload', route => route.fulfill({ json: { url: uploadedUrl } }));
+    await openPage(page, slug);
+    const remove = page.getByRole('button', { name: /^Remove (hero image|author avatar|founder image)$/ });
+    await expect(remove).toHaveCount(0);
+    try {
+      await (upload ? page.getByLabel(upload) : page.locator('input[type=file]').first()).setInputFiles(picture);
+      await expect(page.getByText('Image saved to the page successfully!')).toBeVisible();
+      const published = async () => (await (await page.request.get(`/${slug}`)).text()).replaceAll('%2F', '/');
+      await expect.poll(published).toContain('qa-remove.png');
+      await remove.click();
+      await expect(page.getByText('Image removed. The default picture is showing again.')).toBeVisible();
+      await expect(remove).toHaveCount(0);
+      expect((await (await page.request.get(`/api/admin/pages?slug=${slug}`)).json())[field]).toBe(original);
+      await expect.poll(published, { timeout: 8000 }).not.toContain('qa-remove.png');
+      expect(await published()).toContain(original);
+    } finally {
+      await page.request.put('/api/admin/pages', { data: { slug, [field]: original } });
+    }
+  });
+}
+
+test('card and section pictures can be removed and saved', async ({ page }) => {
+  await login(page);
+  const { content, offerItems } = await (await page.request.get('/api/admin/pages?slug=home')).json();
+  try {
+    await page.route('**/api/admin/upload', route => route.fulfill({ json: { url: uploadedUrl } }));
+    const studio = page.locator('details').filter({ has: page.locator('summary', { hasText: /^Studio$/ }) });
+    await studio.locator('summary').click();
+    const offer = page.getByRole('group', { name: 'Offer cards 1', exact: true });
+    for (const spot of [studio, offer]) {
+      await spot.getByLabel('Upload image').setInputFiles(picture);
+      await expect(spot.getByText('Uploaded. Save the page to publish it.')).toBeVisible();
+    }
+    const save = async () => {
+      const [response] = await Promise.all([page.waitForResponse(r => r.request().method() === 'PUT'), page.getByRole('button', { name: 'Save Page Content' }).click()]);
+      expect(response.status()).toBe(200);
+      await expect(page.getByText('Page content saved successfully!')).toBeVisible();
+    };
+    await save();
+    const uses = async () => new Set((await (await page.request.get('/')).text()).replaceAll('%2F', '/').match(/<img[^>]*qa-remove\.png/g)?.map(tag => tag.match(/alt="[^"]*"/)?.[0])).size;
+    await expect.poll(uses, { timeout: 8000 }).toBe(2);
+    for (const spot of [studio, offer]) await spot.getByRole('button', { name: 'Remove image' }).click();
+    await expect(page.locator('#content-studio-image')).toHaveValue('/vintage-studio.png');
+    await save();
+    await expect.poll(uses, { timeout: 8000 }).toBe(0);
+  } finally {
+    await page.request.put('/api/admin/pages', { data: { slug: 'home', content: content ?? {}, offerItems } });
+  }
+});
+
 test('repeated failed sign-ins are paused for that username only', async ({ request }) => {
   const attempt = (username: string) => request.post('/api/admin/login', { data: { username, password: 'wrong' } });
   for (let count = 0; count < 5; count++) expect((await attempt('qa-locked')).status()).toBe(401);

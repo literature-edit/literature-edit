@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 
-import type { SitePage, FeatureCard } from "../../data/site";
+import { pageMap, type SitePage, type FeatureCard } from "../../data/site";
 import ListEditor from "../../components/admin/ListEditor";
 import Submissions from "../../components/admin/Submissions";
 import ContentEditor from "../../components/admin/ContentEditor";
@@ -22,6 +22,9 @@ const splitParagraphs = (value: string) => value.split(/\n\s*\n/).map((p) => p.t
 
 // next/image throws on unsupported sources, which would crash the editor mid-typing.
 const canPreview = (src: string) => /^\/(?!\/)[^\\]+$/.test(src) || /^https:\/\/res\.cloudinary\.com\/.+/.test(src);
+
+type ImageTarget = "image" | "founderImage" | "authorImage";
+const defaultImage = (slug: string, field: ImageTarget) => pageMap.get(slug)?.[field] || (field === "authorImage" ? "/asma-khan.png" : field === "founderImage" ? "/about.webp" : "/hero-books.png");
 
 // Each public page only renders some fields. Offer (and save) just those.
 function editableSections(slug: string) {
@@ -404,50 +407,56 @@ export default function AdminDashboard() {
     return () => controller.abort();
   }, [router, handleSelectPage]);
 
-  const handleImageUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-    targetField: "main" | "founder" | "author" = "main"
-  ) => {
-    const file = e.target.files?.[0];
-    if (!file || !selectedPage || uploading || saving) return;
-    const input = e.currentTarget;
+  // Upload and remove both publish the picture straight away.
+  const publishImage = async (field: ImageTarget, getUrl: () => Promise<string>, success: string) => {
+    if (!selectedPage || uploading || saving) return;
     const slug = selectedPage.slug;
-    const field = targetField === "founder" ? "founderImage" : targetField === "author" ? "authorImage" : "image";
-
     setUploading(true);
     setSaveStatus(null);
-
     try {
-      const url = await uploadImage(file);
-
-      const saveResponse = await fetch("/api/admin/pages", {
+      const url = await getUrl();
+      const response = await fetch("/api/admin/pages", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug, [field]: url }),
       });
-      if (!saveResponse.ok) {
-        const saveData = await saveResponse.json().catch(() => null);
-        throw new Error(saveData?.error || "Image uploaded, but could not be saved to the page. Please try again.");
+      if (response.status === 401) throw new Error(SESSION_EXPIRED);
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || "The image could not be saved to the page. Please try again.");
       }
 
       setPages(previous => previous.map(page => page.slug === slug ? { ...page, [field]: url } : page));
       setSelectedPage(previous => previous?.slug === slug ? { ...previous, [field]: url } : previous);
       router.refresh();
-
-      if (targetField === "founder") {
-        setFounderImage(url);
-      } else if (targetField === "author") {
-        setAuthorImage(url);
-      } else {
-        setImage(url);
-      }
-      setSaveStatus({ type: "success", msg: "Image saved to the page successfully!" });
+      ({ image: setImage, founderImage: setFounderImage, authorImage: setAuthorImage })[field](url);
+      setSaveStatus({ type: "success", msg: success });
     } catch (err: unknown) {
-      setSaveStatus({ type: "error", msg: err instanceof Error ? err.message : "Upload failed" });
+      setSaveStatus({ type: "error", msg: err instanceof Error ? err.message : "The image could not be saved" });
     } finally {
-      input.value = "";
       setUploading(false);
     }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, field: ImageTarget) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    await publishImage(field, () => uploadImage(file), "Image saved to the page successfully!");
+    input.value = "";
+  };
+
+  const removeButton = (field: ImageTarget, current: string, name: string) => {
+    if (!selectedPage) return null;
+    const original = defaultImage(selectedPage.slug, field);
+    if (!current || current === original) return null;
+    return <button
+      type="button"
+      aria-label={`Remove ${name}`}
+      disabled={uploading || saving}
+      onClick={() => publishImage(field, async () => original, "Image removed. The default picture is showing again.")}
+      className="block mt-2 text-sm text-[#9E3E26] underline disabled:opacity-50"
+    >Remove image</button>;
   };
 
   const handleTestimonialChange = (index: number, key: keyof TestimonialItem, value: string) => {
@@ -827,7 +836,8 @@ export default function AdminDashboard() {
                       onChange={(e) => setAuthorImage(e.target.value)}
                       className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                     />
-                    <label className="block text-xs mt-3">Upload author avatar<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={uploading || saving} onChange={e => handleImageUpload(e, "author")} className="block w-full mt-2" /></label>
+                    <label className="block text-xs mt-3">Upload author avatar<input type="file" accept="image/png,image/jpeg,image/gif,image/webp" disabled={uploading || saving} onChange={e => handleImageUpload(e, "authorImage")} className="block w-full mt-2" /></label>
+                    {removeButton("authorImage", authorImage, "author avatar")}
                   </div>
 
                   <div>
@@ -1216,10 +1226,11 @@ export default function AdminDashboard() {
                           type="file"
                           accept="image/png,image/jpeg,image/gif,image/webp"
                           disabled={uploading || saving}
-                          onChange={(e) => handleImageUpload(e, "founder")}
+                          onChange={(e) => handleImageUpload(e, "founderImage")}
                           className="text-xs text-[#2E2522]/80 file:mr-2 file:py-2 file:px-3 file:rounded file:border-0 file:text-xs file:font-display file:font-bold file:bg-[#9E3E26] file:text-[#FAF6F0] cursor-pointer"
                         />
                       </div>
+                      {removeButton("founderImage", founderImage, "founder image")}
                     </div>
                   </div>
 
@@ -1473,12 +1484,13 @@ export default function AdminDashboard() {
                       <input id="admin-input-1474"
                         type="file"
                         accept="image/png,image/jpeg,image/gif,image/webp"
-                        onChange={(e) => handleImageUpload(e, "main")}
+                        onChange={(e) => handleImageUpload(e, "image")}
                         className="text-xs font-serif-body text-[#2E2522]/80 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-display file:font-bold file:tracking-wider file:bg-[#9E3E26] file:text-[#FAF6F0] file:hover:bg-[#85321E] cursor-pointer"
                         disabled={uploading || saving}
                       />
                       <p className="mt-2 text-xs font-serif-body text-[#2E2522]/70">PNG, JPEG, GIF or WebP, up to 5 MB. Uploading automatically saves this image to the page.</p>
-                      {uploading && <span className="text-xs italic text-[#9E3E26] ml-2">Uploading to Cloudinary...</span>}
+                      {removeButton("image", image, "hero image")}
+                      {uploading && <span className="text-xs italic text-[#9E3E26] ml-2">Updating image...</span>}
                     </div>
                   </div>
                 </div>

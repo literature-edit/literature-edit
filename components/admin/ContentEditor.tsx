@@ -14,7 +14,7 @@ function Field({ id, name, sample, value, onChange }: { id: string; name: string
   return <div>
     <label htmlFor={id} className="block text-xs mb-1">{label(name)}{isList && ' (one per line)'}</label>
     {isList ? <textarea id={id} rows={4} className={box} value={(value as string[]).join('\n')} onChange={event => onChange(event.target.value ? event.target.value.split('\n') : [])} />
-      : isImageKey(name) ? <ImageField id={id} value={value as string} onChange={onChange} />
+      : isImageKey(name) ? <ImageField id={id} value={value as string} original={sample as string} onChange={onChange} />
       : long ? <textarea id={id} rows={3} className={box} value={value as string} onChange={event => onChange(event.target.value)} />
       : <input id={id} className={box} value={value as string} onChange={event => onChange(event.target.value)} />}
   </div>;
@@ -41,7 +41,7 @@ export default function ContentEditor({ slug, content, onChange }: { slug: strin
               <h4 className="text-sm font-bold">{label(key)}</h4>
               {cards.map((card, index) => <fieldset key={index} className="border border-[#C5A880]/40 rounded p-4 space-y-3">
                 <legend className="text-sm">{label(key)} {index + 1}</legend>
-                {Object.entries(template[0]).map(([field, fieldSample]) => <Field key={field} id={`${id}-${index}-${field}`} name={field} sample={fieldSample} value={card[field]}
+                {Object.entries(template[0]).map(([field, fieldSample]) => <Field key={field} id={`${id}-${index}-${field}`} name={field} sample={isImageKey(field) ? '' : fieldSample} value={card[field]}
                   onChange={next => set(key, cards.map((entry, i) => i === index ? { ...entry, [field]: next } : entry))} />)}
                 <div className="flex gap-4 text-sm text-[#9E3E26]">
                   {index > 0 && <button type="button" onClick={() => move(index, index - 1)}>Move up</button>}

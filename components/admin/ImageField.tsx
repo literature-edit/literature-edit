@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { uploadImage } from '../../lib/upload-image';
 
-// An image address with an upload button. Used inside cards and content sections.
-export default function ImageField({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
+// An image address with upload and remove buttons. Used inside cards and content sections.
+// `original` is the default picture for this spot; cards have none and use the section's.
+export default function ImageField({ id, value, original = '', onChange }: { id: string; value: string; original?: string; onChange: (value: string) => void }) {
   const [status, setStatus] = useState('');
   const latest = useRef(onChange);
   const mounted = useRef(true);
@@ -26,6 +27,10 @@ export default function ImageField({ id, value, onChange }: { id: string; value:
         if (mounted.current) setStatus(error instanceof Error ? error.message : 'Upload failed');
       } finally { input.value = ''; }
     }} />
+    {value && value !== original && <button type="button" disabled={status === 'Uploading…'} className="text-sm text-[#9E3E26] underline disabled:opacity-50" onClick={() => {
+      onChange(original);
+      setStatus('Image removed. Save the page to show the default picture.');
+    }}>Remove image</button>}
     {status && <p role="status" className="text-xs text-[#9E3E26]">{status}</p>}
   </div>;
 }
