@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { validatePageUpdate } from "@/lib/page-validation";
 import type { SitePage } from "@/data/site";
 import { cookies } from "next/headers";
-import clientPromise from "@/lib/mongodb";
+import getClient from "@/lib/mongodb";
 import { verifySessionToken } from "@/lib/auth";
 
 async function checkAuth() {
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const slug = searchParams.get("slug");
 
-    const client = await clientPromise;
+    const client = await getClient();
     const db = client.db("literature-edit");
     const pagesCollection = db.collection("pages");
 
@@ -86,7 +86,7 @@ export async function PUT(request: Request) {
     }
     const { slug, update: updateDoc } = validated;
 
-    const client = await clientPromise;
+    const client = await getClient();
     const db = client.db("literature-edit");
     const pagesCollection = db.collection("pages");
 
@@ -98,6 +98,13 @@ export async function PUT(request: Request) {
 
     // Lists, metadata and the shared Home footer can depend on any edited page.
     revalidatePath("/", "layout");
+    // A visitor's page that began rendering before this save can be cached just after
+    // the line above, keeping old content for minutes. Clear again once it is done.
+    // Clear page by page: Next ignores a repeat of the same call within one request.
+    after(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      for (const page of staticPages) revalidatePath(page.slug === "home" ? "/" : `/${page.slug}`);
+    });
     return NextResponse.json({ success: true, result });
   } catch (error: unknown) {
     console.error("PUT Page Error:", error);

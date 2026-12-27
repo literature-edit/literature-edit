@@ -1,9 +1,9 @@
-import clientPromise from './mongodb';
+import getClient from './mongodb';
 import { pages } from '../data/site';
 import { createPasswordHash } from './auth';
 
 export async function seedDatabase() {
-  const client = await clientPromise;
+  const client = await getClient();
   const db = client.db('literature-edit');
   const collection = db.collection('pages');
   // Existing content is never replaced. Upserts plus a unique index make retries safe.

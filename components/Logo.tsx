@@ -1,5 +1,3 @@
-"use client";
-
 import React from "react";
 import Image from "next/image";
 
@@ -8,6 +6,7 @@ interface LogoProps {
   imageClassName?: string;
   imageStyle?: React.CSSProperties;
   sizes?: string;
+  priority?: boolean;
 }
 
 export default function Logo({
@@ -15,6 +14,7 @@ export default function Logo({
   imageClassName = "",
   imageStyle,
   sizes = "(max-width: 639px) 80px, 96px",
+  priority = false,
 }: LogoProps) {
   return (
     <div className={`relative flex items-center justify-center ${className}`}>
@@ -23,7 +23,7 @@ export default function Logo({
         alt="Asma Khan's Literature Edit Logo"
         fill
         sizes={sizes}
-        priority
+        priority={priority}
         className={`object-contain object-left ${imageClassName}`}
         style={imageStyle}
       />

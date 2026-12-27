@@ -46,6 +46,9 @@ This version has breaking changes - APIs, conventions, and file structure may al
   - Main Editor container: `flex-1 h-full overflow-y-auto` (allowing long form content to scroll independently).
 - **MongoDB Data Fetching**:
   - All 15 public pages fetch dynamic data via `getPageData(slug)` from `lib/db-pages.ts`, merging MongoDB documents from `pages` collection with static fallbacks in `data/site.ts`.
+- **Editable Page Content**:
+  - Page wording, cards and images beyond the basic fields live in `data/page-content.ts` and are read with `getContent(slug, page?.content)`. The admin form and API validation are generated from that file, so add new copy there instead of hardcoding it in a page.
+  - Header, footer, sidebar and article page wording is stored on the Home page and read with `getSiteContent()`.
 - **Cloudinary Image Uploads**:
   - Admin image upload API (`POST /api/admin/upload`) processes image files directly to Cloudinary and updates target fields (`image`, `founderImage`, `authorImage`).
 

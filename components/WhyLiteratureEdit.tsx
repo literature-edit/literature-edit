@@ -1,18 +1,18 @@
-"use client";
-
 import React from "react";
+import type { contentDefaults } from "../data/page-content";
 import Image from "next/image";
 import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
 
 interface WhyLiteratureEditProps {
+  content: (typeof contentDefaults)["home"]["approach"];
   title?: string;
   items?: { title: string; description: string; image?: string }[];
   whySub?: string;
   whyBody?: string;
 }
 
-export default function WhyLiteratureEdit({ title, items, whySub, whyBody }: WhyLiteratureEditProps) {
+export default function WhyLiteratureEdit({ content, title, items, whySub, whyBody }: WhyLiteratureEditProps) {
   const displayTitle = title || "MY APPROACH";
   const defaultItems = [
     {
@@ -37,7 +37,7 @@ export default function WhyLiteratureEdit({ title, items, whySub, whyBody }: Why
     },
   ];
 
-  const points = items && items.length > 0 ? items : defaultItems;
+  const points = items ?? defaultItems;
   const displayWhySub = whySub || "Because language shapes the way we understand the world.";
   const displayWhyBody = whyBody || "Here, literature is explored not only as a subject, but as a way of thinking. Every lesson, editorial project, and mentoring session is guided by patience, precision, and an enduring appreciation for ideas.";
 
@@ -60,9 +60,9 @@ export default function WhyLiteratureEdit({ title, items, whySub, whyBody }: Why
           {/* Title */}
           <div>
             <SectionHeading
-              eyebrow="Approach & Guidance"
+              eyebrow={content.eyebrow}
               title={displayTitle}
-              description="A studio shaped by precision, empathy, and the belief that strong writing begins with better attention."
+              description={content.description}
             />
           </div>
 
@@ -70,7 +70,7 @@ export default function WhyLiteratureEdit({ title, items, whySub, whyBody }: Why
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6">
             {points.map((pt, index) => (
               <ScrollReveal
-                key={pt.title}
+                key={index}
                 delay={index * 85}
                 className={`flex flex-col items-center text-center px-4 py-6 group ${
                   index < 3
@@ -111,10 +111,10 @@ export default function WhyLiteratureEdit({ title, items, whySub, whyBody }: Why
         <div className="max-w-4xl mx-auto text-center relative z-10">
           <ScrollReveal>
             <span className="font-display text-[10px] font-bold tracking-[0.26em] text-[#9E3E26] uppercase block mb-3">
-              Philosophy & Mentorship
+              {content.whyEyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-[#2E2522] mb-6 tracking-tight">
-              Why Literature Edit?
+              {content.whyTitle}
             </h2>
             <p className="font-serif-body text-xl sm:text-2xl text-[#9E3E26] italic font-semibold leading-relaxed mb-6 max-w-2xl mx-auto">
               &ldquo;{displayWhySub}&rdquo;

@@ -18,6 +18,10 @@ const lora = Lora({
 
 import Preloader from "../components/Preloader";
 
+// Saves publish immediately. This also refreshes pages that were rendered with
+// fallback content while the database was unavailable.
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   title: "Literature Edit | Asma Khan's Literary Studio",
   description: "A literary studio dedicated to thoughtful teaching, editorial excellence, and academic mentorship. For readers, writers, and thinkers.",

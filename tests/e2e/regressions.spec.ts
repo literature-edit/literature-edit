@@ -69,16 +69,10 @@ test('footer settings publish across pages and newly exposed editors persist', a
     await card.getByLabel('Excerpt', { exact: true }).fill('QA desk excerpt');
     await card.getByLabel('Image URL', { exact: true }).fill('/about.webp');
     await card.getByLabel('Link', { exact: true }).fill('/journal');
-    await page.getByRole('button', { name: 'Add Highlights', exact: true }).click();
-    const highlight = page.getByRole('group', { name: `Highlights ${original.highlights.length + 1}`, exact: true });
-    await highlight.getByLabel('Title', { exact: true }).fill('QA added highlight');
-    await highlight.getByLabel('Eyebrow', { exact: true }).fill('QA eyebrow');
-    await highlight.getByLabel('Description', { exact: true }).fill('QA highlight description');
     await page.getByRole('button', { name: 'Save Page Content' }).click();
     await expect(page.getByText('Page content saved successfully!')).toBeVisible();
     const home = await (await page.request.get('/api/admin/pages?slug=home')).json();
     expect(home.deskCards.at(-1)).toMatchObject({ title: 'QA newly edited desk card', link: '/journal' });
-    expect(home.highlights.at(-1)).toMatchObject({ title: 'QA added highlight' });
     await page.goto('/about');
     await expect(page.locator('footer')).toContainText('QA shared footer tagline');
     await page.goto('/');
@@ -120,13 +114,13 @@ test('author avatar upload targets the author field and persists', async ({ page
   const original = await (await page.request.get('/api/admin/pages?slug=igcse-english')).json();
   try {
     await page.locator('aside').getByRole('button', { name: 'IGCSE English', exact: true }).click();
-    await page.route('**/api/admin/upload', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"url":"/about.webp","publicId":"qa-mocked"}' }));
+    await page.route('**/api/admin/upload', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"url":"https://res.cloudinary.com/qa/image/upload/avatar.png","publicId":"qa-mocked"}' }));
     await page.getByLabel('Upload author avatar', { exact: true }).setInputFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from('mocked provider image') });
-    await expect(page.getByLabel('Author Avatar Image Path / URL', { exact: true })).toHaveValue('/about.webp');
+    await expect(page.getByLabel('Author Avatar Image Path / URL', { exact: true })).toHaveValue('https://res.cloudinary.com/qa/image/upload/avatar.png');
     await page.getByRole('button', { name: 'Save Page Content' }).click();
     await expect(page.getByText('Page content saved successfully!')).toBeVisible();
     const updated = await (await page.request.get('/api/admin/pages?slug=igcse-english')).json();
-    expect(updated.authorImage).toBe('/about.webp');
+    expect(updated.authorImage).toBe('https://res.cloudinary.com/qa/image/upload/avatar.png');
     expect(updated.image).toBe(original.image);
   } finally {
     expect((await page.request.put('/api/admin/pages', { data: original })).ok()).toBe(true);
@@ -135,4 +129,86 @@ test('author avatar upload targets the author field and persists', async ({ page
 
 test('inquiries and subscriber details require authentication', async ({ request }) => {
   expect((await request.get('/api/admin/submissions')).status()).toBe(401);
+});
+
+test('highlights added to an article persist and appear publicly', async ({ page }) => {
+  await login(page);
+  const original = await (await page.request.get('/api/admin/pages?slug=ib-english')).json();
+  try {
+    await page.locator('aside').getByRole('button', { name: 'IB English', exact: true }).click();
+    await page.getByRole('button', { name: 'Add Highlights', exact: true }).click();
+    const highlight = page.getByRole('group', { name: `Highlights ${original.highlights.length + 1}`, exact: true });
+    await highlight.getByLabel('Title', { exact: true }).fill('QA added highlight');
+    await highlight.getByLabel('Eyebrow', { exact: true }).fill('QA eyebrow');
+    await highlight.getByLabel('Description', { exact: true }).fill('QA highlight description');
+    await page.getByRole('button', { name: 'Save Page Content' }).click();
+    await expect(page.getByText('Page content saved successfully!')).toBeInViewport();
+    await page.goto('/ib-english');
+    await expect(page.locator('main')).toContainText('QA added highlight');
+  } finally {
+    expect((await page.request.put('/api/admin/pages', { data: original })).ok()).toBe(true);
+  }
+});
+
+test('editors only offer and save fields that the public page uses', async ({ page }) => {
+  await login(page);
+  for (const [name, slug] of [['Journal', 'journal'], ['Privacy Policy', 'privacy-policy']]) {
+    await page.locator('aside').getByRole('button', { name, exact: true }).click();
+    await expect(page.locator('h1')).toHaveText(`Edit: ${name}`);
+    await expect(page.getByLabel('Author Avatar Image Path / URL', { exact: true })).toHaveCount(0);
+    const request = page.waitForRequest(item => item.method() === 'PUT');
+    await page.getByRole('button', { name: 'Save Page Content' }).click();
+    const payload = (await request).postDataJSON();
+    expect(payload.slug).toBe(slug);
+    expect(payload).not.toHaveProperty('author');
+    expect('image' in payload).toBe(slug === 'privacy-policy');
+    await expect(page.getByText('Page content saved successfully!')).toBeVisible();
+  }
+});
+
+test('policy pages do not show article filler or a byline', async ({ page }) => {
+  await page.goto('/privacy-policy');
+  await expect(page.locator('main')).toContainText('What may be collected');
+  await expect(page.locator('main')).not.toContainText('Close reading is the beating heart');
+  await expect(page.locator('main')).not.toContainText('By Asma Khan');
+  await expect(page.locator('main')).not.toContainText('Article Tags');
+});
+
+test('unsaved edits are protected when switching pages, and typing an image URL is safe', async ({ page }) => {
+  await login(page);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const image = page.locator('#admin-input-1448');
+  await image.fill('h');
+  await image.fill('https://example.com/a.png');
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+  page.once('dialog', dialog => dialog.dismiss());
+  await page.locator('aside').getByRole('button', { name: 'Contact', exact: true }).click();
+  await expect(page.locator('h1')).toHaveText('Edit: Home');
+  await page.locator('aside').getByRole('button', { name: 'Inquiries & subscribers' }).click();
+  await page.locator('aside').getByRole('button', { name: 'Home', exact: true }).click();
+  await expect(image).toHaveValue('https://example.com/a.png');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('aside').getByRole('button', { name: 'Contact', exact: true }).click();
+  await expect(page.locator('h1')).toHaveText('Edit: Contact');
+  expect(errors).toEqual([]);
+});
+
+test('an expired session explains itself and keeps the edit', async ({ page }) => {
+  await login(page);
+  const title = page.getByLabel('Hero Title', { exact: true });
+  await title.fill('QA edit to keep');
+  await page.context().clearCookies();
+  await page.getByRole('button', { name: 'Save Page Content' }).click();
+  await expect(page.locator('main').getByRole('alert')).toContainText('session has expired');
+  await expect(title).toHaveValue('QA edit to keep');
+  await expect(page.getByText('Unsaved changes', { exact: true })).toBeVisible();
+});
+
+test('category pages have their own tab title and a sticky navbar', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page).toHaveTitle('About | Literature Edit');
+  await ready(page);
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+  await expect(page.locator('header').first()).toBeInViewport();
 });

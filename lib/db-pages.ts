@@ -1,5 +1,5 @@
 import { cache } from "react";
-import clientPromise from "./mongodb";
+import getClient from "./mongodb";
 import { pageMap, type SitePage } from "../data/site";
 
 export const getPageData = cache(async (slug: string): Promise<SitePage | null> => {
@@ -7,7 +7,7 @@ export const getPageData = cache(async (slug: string): Promise<SitePage | null> 
   const staticData = staticPage ? JSON.parse(JSON.stringify(staticPage)) : null;
 
   try {
-    const client = await clientPromise;
+    const client = await getClient();
     const db = client.db("literature-edit");
     const page = await db.collection("pages").findOne({ slug });
     

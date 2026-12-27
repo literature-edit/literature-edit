@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ bulkWrite: vi.fn(), createIndex: vi.fn(), updateOne: vi.fn() }));
-vi.mock('../../lib/mongodb', () => ({ default: Promise.resolve({ db: () => ({ collection: () => mocks }) }) }));
+vi.mock('../../lib/mongodb', () => ({ default: async () => ({ db: () => ({ collection: () => mocks }) }) }));
 import { seedDatabase } from '../../lib/seed';
 import { pages } from '../../data/site';
 beforeEach(() => { vi.clearAllMocks(); vi.unstubAllEnvs(); });

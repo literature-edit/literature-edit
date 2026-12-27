@@ -1,18 +1,18 @@
-"use client";
-
 import React from "react";
+import type { contentDefaults } from "../data/page-content";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
 
 interface StudioSectionProps {
+  content: (typeof contentDefaults)["home"]["studio"];
   title?: string;
   eyebrow?: string;
   paragraphs?: string[];
 }
 
-export default function StudioSection({ title, eyebrow, paragraphs }: StudioSectionProps) {
+export default function StudioSection({ content, title, eyebrow, paragraphs }: StudioSectionProps) {
   const displayEyebrow = eyebrow || "About the Studio";
   const displayTitle = title || "MORE THAN TUTORING";
   const displayParagraphs = paragraphs && paragraphs.length > 0 ? paragraphs : [
@@ -37,8 +37,8 @@ export default function StudioSection({ title, eyebrow, paragraphs }: StudioSect
         {/* Left Side: Vintage Typewriter & Books Image */}
         <ScrollReveal className="lg:col-span-6 relative w-full h-[320px] sm:h-[450px] lg:h-[520px] shadow-[0_22px_70px_rgba(46,37,34,0.12)] overflow-hidden group border border-[#C5A880]/25 rounded-xl">
           <Image
-            src="/vintage-studio.png"
-            alt="Vintage writing desk with a typewriter, quill and inkwell, open books, and a background bookshelf"
+            src={content.image}
+            alt={content.imageDescription}
             fill
             sizes="(max-width: 1024px) 100vw, 45vw"
             className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]"
@@ -66,7 +66,7 @@ export default function StudioSection({ title, eyebrow, paragraphs }: StudioSect
               href="/about"
               className="inline-flex items-center gap-2 font-display text-[11px] tracking-[0.2em] font-bold text-[#9E3E26] hover:text-[#85321E] transition-colors group uppercase"
             >
-              Learn more about Asma
+              {content.linkText}
               <span className="inline-block transition-transform duration-300 group-hover/link:translate-x-1.5">
                 →
               </span>

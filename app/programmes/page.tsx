@@ -4,6 +4,8 @@ import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import ScrollReveal from "../../components/ScrollReveal";
 import { getPageData } from "../../lib/db-pages";
+import { getContent } from "../../lib/content";
+import { getPageMetadata } from "../../lib/page-metadata";
 
 // Gold hand-drawn style underline doodle
 const UnderlineScribble = () => (
@@ -19,161 +21,18 @@ const UnderlineScribble = () => (
   </svg>
 );
 
+export const generateMetadata = () => getPageMetadata("programmes");
+
 export default async function ProgrammesPage() {
   const page = await getPageData("programmes");
+  const c = getContent("programmes", page?.content);
   const displayTitle = page?.title || "THE LITERARY STUDIO";
   const displayIntro =
     page?.intro ||
     "A space where literature is studied deeply, writing is refined thoughtfully, and every learner is encouraged to think beyond the page.";
 
-  const learningPathways = [
-    {
-      num: "01",
-      title: "International English",
-      eyebrow: "For students pursuing international curricula",
-      description:
-        "Comprehensive preparation for international examinations and rigorous textual analysis.",
-      idealFor: [
-        "Cambridge IGCSE and World Literature",
-        "IB Language & Literature",
-        "IB Literature",
-        "AS & A Level English",
-        "University Foundation Programmes",
-      ],
-      focusAreas: [
-        "Literary Analysis",
-        "Close Reading",
-        "Essay Writing",
-        "Critical Thinking",
-        "Examination Strategy",
-        "Academic Vocabulary",
-      ],
-    },
-    {
-      num: "02",
-      title: "Literary Foundations",
-      eyebrow: "A strong beginning for younger learners (Grades 5–8)",
-      description:
-        "Designed for students in Grades 5–8, this pathway develops confident reading habits, expressive writing, vocabulary, grammar, and analytical thinking through novels, poetry, and creative texts.",
-      focusAreas: [
-        "Reading Comprehension",
-        "Vocabulary Building",
-        "Grammar in Context",
-        "Creative Writing",
-        "Public Speaking",
-        "Critical Reading",
-      ],
-    },
-    {
-      num: "03",
-      title: "Academic Writing & Research",
-      eyebrow: "For university students and aspiring researchers",
-      description:
-        "Develop the skills required for scholarly writing through structured guidance in research, critical analysis, and academic communication.",
-      includes: [
-        "Research Papers",
-        "Literature Reviews",
-        "Dissertations",
-        "Essays",
-        "Referencing & Citation",
-        "Presentation Skills",
-      ],
-    },
-    {
-      num: "04",
-      title: "University Admissions",
-      eyebrow: "Supporting students as they prepare for higher education",
-      description:
-        "Guidance for crafting compelling application documents and developing a strong academic profile.",
-      services: [
-        "Personal Statements",
-        "Statements of Purpose (SOPs)",
-        "Supplemental Essays",
-        "Interview Preparation",
-        "Academic Profile Development",
-      ],
-    },
-    {
-      num: "05",
-      title: "Research Mentorship",
-      eyebrow: "For students undertaking independent academic work",
-      description:
-        "Students receive individual mentorship on topic selection, research methods, source evaluation, structure, and scholarly writing.",
-      idealFor: [
-        "IB Extended Essay",
-        "Theory of Knowledge",
-        "IGCSE Global Perspectives",
-        "Independent Research Projects",
-        "Literary Research",
-      ],
-    },
-    {
-      num: "06",
-      title: "Writing Studio",
-      eyebrow: "For learners who simply want to become better writers",
-      description:
-        "Whether you're writing fiction, essays, articles, speeches, or personal projects, this pathway focuses on developing an authentic voice while strengthening structure, style, and expression.",
-      focusAreas: [
-        "Voice & Style",
-        "Narrative Structure",
-        "Essay Craft",
-        "Refensive Editing",
-      ],
-    },
-  ];
-
-  const methodologyPoints = [
-    { title: "Personalised learning plans", icon: "✦" },
-    { title: "One-to-one mentoring", icon: "✦" },
-    { title: "Annotated feedback", icon: "✦" },
-    { title: "Writing workshops", icon: "✦" },
-    { title: "Reading discussions", icon: "✦" },
-    { title: "Regular assessments", icon: "✦" },
-    { title: "Individual progress reports", icon: "✦" },
-    { title: "Resource recommendations", icon: "✦" },
-  ];
-
-  const audienceCards = [
-    {
-      icon: "📖",
-      title: "School Students",
-      description: "Grades 5–12 across international curricula.",
-    },
-    {
-      icon: "🎓",
-      title: "University Students",
-      description: "Academic writing, literary studies, dissertations.",
-    },
-    {
-      icon: "📝",
-      title: "Researchers",
-      description: "Publication support, editing, scholarly guidance.",
-    },
-    {
-      icon: "✍️",
-      title: "Writers",
-      description: "Creative and professional writing mentorship.",
-    },
-  ];
-
-  const philosophyPillars = [
-    {
-      title: "Thoughtful over formulaic",
-      description: "We prioritise understanding over memorisation.",
-    },
-    {
-      title: "Personal over standardisation",
-      description: "Every learner follows an individual learning journey.",
-    },
-    {
-      title: "Literature beyond examinations",
-      description:
-        "Our goal is not simply higher grades, but stronger readers, clearer writers, and more confident thinkers.",
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-[#FAF6F0] overflow-x-hidden flex flex-col relative">
+    <div className="min-h-screen bg-[#FAF6F0] overflow-x-clip flex flex-col relative">
       <Navbar />
 
       <main className="flex-grow relative z-10">
@@ -183,7 +42,7 @@ export default async function ProgrammesPage() {
         <section className="w-full py-24 px-6 sm:px-12 lg:px-16 max-w-7xl mx-auto border-b border-[#C5A880]/30 text-center">
           <ScrollReveal className="w-full mx-auto">
             <span className="font-display text-[11px] sm:text-[12px] font-bold tracking-[0.28em] text-[#9E3E26] uppercase block mb-4">
-              The Studio
+              {c.header.eyebrow}
             </span>
             <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#2E2522] tracking-tight mb-8 relative inline-block">
               {displayTitle}
@@ -202,13 +61,13 @@ export default async function ProgrammesPage() {
           <ScrollReveal className="w-full bg-[#FCFAF7] border border-[#C5A880]/40 rounded-3xl p-10 sm:p-14 shadow-[0_12px_45px_rgba(46,37,34,0.06)] relative overflow-hidden">
             <div className="max-w-5xl mx-auto text-center space-y-6 relative z-10">
               <span className="font-display text-[10px] font-bold tracking-[0.25em] text-[#9E3E26] uppercase block">
-                Heart of Literature Edit
+                {c.welcome.eyebrow}
               </span>
               <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#2E2522]">
-                Welcome to The Literary Studio
+                {c.welcome.title}
               </h2>
               <p className="font-serif-body text-base sm:text-xl text-[#2E2522]/90 leading-[1.85] font-medium">
-                The Literary Studio is the heart of Literature Edit. Designed for readers, writers, researchers, and lifelong learners, our studio brings together personalised education, literary scholarship, and academic mentorship. Whether you&apos;re preparing for international examinations, developing research skills, or strengthening your writing, every programme is tailored to help you grow with confidence and clarity.
+                {c.welcome.text}
               </p>
             </div>
           </ScrollReveal>
@@ -220,31 +79,31 @@ export default async function ProgrammesPage() {
         <section className="w-full py-24 px-6 sm:px-12 lg:px-16 max-w-7xl mx-auto border-b border-[#C5A880]/30">
           <ScrollReveal className="text-center w-full mb-20 relative">
             <span className="font-display text-[11px] font-bold tracking-[0.26em] text-[#9E3E26] uppercase block mb-3">
-              Curriculum & Mentorship
+              {c.learningPathways.eyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold text-[#2E2522] tracking-tight relative inline-block mb-5">
-              Our Learning Pathways
+              {c.learningPathways.title}
               <UnderlineScribble />
             </h2>
             <p className="font-serif-body text-lg sm:text-xl text-[#2E2522]/85 font-medium max-w-4xl mx-auto">
-              Instead of fixed &quot;courses,&quot; we design individual learning pathways tailored to your academic and creative goals.
+              {c.learningPathways.text}
             </p>
           </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 w-full">
-            {learningPathways.map((pathway, idx) => (
+            {c.learningPathways.pathways.map((pathway, idx) => (
               <ScrollReveal
-                key={pathway.title}
+                key={idx}
                 delay={idx * 80}
                 className="relative flex flex-col bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl p-8 sm:p-9 shadow-[0_8px_30px_rgba(46,37,34,0.05)] hover:shadow-[0_16px_45px_rgba(46,37,34,0.1)] hover:-translate-y-1.5 transition-all duration-500 group"
               >
                 {/* Number Badge */}
                 <div className="flex justify-between items-center mb-4">
                   <span className="font-display text-xs font-black tracking-[0.2em] text-[#9E3E26] bg-[#9E3E26]/10 px-3 py-1 rounded-full uppercase">
-                    Pathway {pathway.num}
+                    Pathway {String(idx + 1).padStart(2, "0")}
                   </span>
                   <span className="font-display text-2xl font-black text-[#C5A880]/40 group-hover:text-[#9E3E26]/40 transition-colors">
-                    {pathway.num}
+                    {String(idx + 1).padStart(2, "0")}
                   </span>
                 </div>
 
@@ -259,14 +118,14 @@ export default async function ProgrammesPage() {
                   {pathway.description}
                 </p>
 
-                {pathway.idealFor && (
+                {pathway.idealFor.length > 0 && (
                   <div className="mb-5 pt-4 border-t border-[#C5A880]/20">
                     <span className="font-display text-[10px] font-bold tracking-[0.2em] text-[#9E3E26] uppercase block mb-2.5">
                       Ideal For
                     </span>
                     <ul className="space-y-2">
-                      {pathway.idealFor.map((item) => (
-                        <li key={item} className="flex items-start gap-2 text-xs font-serif-body text-[#2E2522]/85 font-semibold">
+                      {pathway.idealFor.map((item, itemIndex) => (
+                        <li key={itemIndex} className="flex items-start gap-2 text-xs font-serif-body text-[#2E2522]/85 font-semibold">
                           <span className="text-[#9E3E26] font-bold">•</span>
                           {item}
                         </li>
@@ -275,15 +134,15 @@ export default async function ProgrammesPage() {
                   </div>
                 )}
 
-                {pathway.focusAreas && (
+                {pathway.focusAreas.length > 0 && (
                   <div className="pt-4 border-t border-[#C5A880]/20">
                     <span className="font-display text-[10px] font-bold tracking-[0.2em] text-[#9E3E26] uppercase block mb-2.5">
                       Focus Areas
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {pathway.focusAreas.map((area) => (
+                      {pathway.focusAreas.map((area, itemIndex) => (
                         <span
-                          key={area}
+                          key={itemIndex}
                           className="px-3 py-1 bg-[#FAF6F0] border border-[#C5A880]/35 rounded-md text-[11px] font-serif-body font-semibold text-[#2E2522]"
                         >
                           {area}
@@ -293,14 +152,14 @@ export default async function ProgrammesPage() {
                   </div>
                 )}
 
-                {pathway.includes && (
+                {pathway.includes.length > 0 && (
                   <div className="pt-4 border-t border-[#C5A880]/20">
                     <span className="font-display text-[10px] font-bold tracking-[0.2em] text-[#9E3E26] uppercase block mb-2.5">
                       Includes
                     </span>
                     <ul className="space-y-2">
-                      {pathway.includes.map((item) => (
-                        <li key={item} className="flex items-start gap-2 text-xs font-serif-body text-[#2E2522]/85 font-semibold">
+                      {pathway.includes.map((item, itemIndex) => (
+                        <li key={itemIndex} className="flex items-start gap-2 text-xs font-serif-body text-[#2E2522]/85 font-semibold">
                           <span className="text-[#9E3E26] font-bold">•</span>
                           {item}
                         </li>
@@ -309,14 +168,14 @@ export default async function ProgrammesPage() {
                   </div>
                 )}
 
-                {pathway.services && (
+                {pathway.services.length > 0 && (
                   <div className="pt-4 border-t border-[#C5A880]/20">
                     <span className="font-display text-[10px] font-bold tracking-[0.2em] text-[#9E3E26] uppercase block mb-2.5">
                       Services Include
                     </span>
                     <ul className="space-y-2">
-                      {pathway.services.map((serv) => (
-                        <li key={serv} className="flex items-start gap-2 text-xs font-serif-body text-[#2E2522]/85 font-semibold">
+                      {pathway.services.map((serv, itemIndex) => (
+                        <li key={itemIndex} className="flex items-start gap-2 text-xs font-serif-body text-[#2E2522]/85 font-semibold">
                           <span className="text-[#9E3E26] font-bold">•</span>
                           {serv}
                         </li>
@@ -330,7 +189,7 @@ export default async function ProgrammesPage() {
                     href="/contact"
                     className="inline-flex items-center gap-2 font-display text-[11px] tracking-[0.2em] font-bold text-[#9E3E26] group-hover:text-[#85321E] uppercase"
                   >
-                    Enquire About Pathway
+                    {c.learningPathways.buttonText}
                     <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
                       &rarr;
                     </span>
@@ -347,20 +206,20 @@ export default async function ProgrammesPage() {
         <section className="w-full py-24 px-6 sm:px-12 lg:px-16 max-w-7xl mx-auto border-b border-[#C5A880]/30 bg-[#FCFAF7]/80 backdrop-blur-sm">
           <ScrollReveal className="text-center w-full mb-16">
             <span className="font-display text-[11px] font-bold tracking-[0.26em] text-[#9E3E26] uppercase block mb-3">
-              Methodology
+              {c.howLearningHappens.eyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-5xl font-extrabold text-[#2E2522] tracking-tight mb-4">
-              How Learning Happens
+              {c.howLearningHappens.title}
             </h2>
             <p className="font-serif-body text-lg sm:text-xl text-[#2E2522]/85 font-medium max-w-4xl mx-auto">
-              Every learner receives personalised guidance built around active mentorship and detailed feedback.
+              {c.howLearningHappens.text}
             </p>
           </ScrollReveal>
 
           <div className="w-full flex flex-wrap justify-center gap-6">
-            {methodologyPoints.map((item, idx) => (
+            {c.howLearningHappens.points.map((item, idx) => (
               <ScrollReveal
-                key={item.title}
+                key={idx}
                 delay={idx * 60}
                 className="w-full sm:w-[calc(50%-12px)] md:w-[calc(25%-18px)] p-6 bg-[#FAF6F0] border border-[#C5A880]/35 rounded-2xl flex items-center gap-4 shadow-sm hover:border-[#9E3E26]/40 hover:shadow-md transition-all duration-300"
               >
@@ -368,7 +227,7 @@ export default async function ProgrammesPage() {
                   ✓
                 </div>
                 <span className="font-serif-body text-base font-bold text-[#2E2522]">
-                  {item.title}
+                  {item}
                 </span>
               </ScrollReveal>
             ))}
@@ -381,17 +240,17 @@ export default async function ProgrammesPage() {
         <section className="w-full py-24 px-6 sm:px-12 lg:px-16 max-w-7xl mx-auto border-b border-[#C5A880]/30">
           <ScrollReveal className="text-center w-full mb-16">
             <span className="font-display text-[11px] font-bold tracking-[0.26em] text-[#9E3E26] uppercase block mb-3">
-              Our Community
+              {c.audience.eyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-5xl font-extrabold text-[#2E2522] tracking-tight mb-4">
-              Who This Studio Is For
+              {c.audience.title}
             </h2>
           </ScrollReveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 w-full">
-            {audienceCards.map((aud, idx) => (
+            {c.audience.cards.map((aud, idx) => (
               <ScrollReveal
-                key={aud.title}
+                key={idx}
                 delay={idx * 90}
                 className="p-8 bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl text-center flex flex-col items-center shadow-sm hover:border-[#9E3E26]/40 hover:-translate-y-1 transition-all duration-300"
               >
@@ -413,17 +272,17 @@ export default async function ProgrammesPage() {
         <section className="w-full py-24 px-6 sm:px-12 lg:px-16 max-w-7xl mx-auto border-b border-[#C5A880]/30">
           <ScrollReveal className="text-center w-full mb-16">
             <span className="font-display text-[11px] font-bold tracking-[0.26em] text-[#9E3E26] uppercase block mb-3">
-              Our Philosophy
+              {c.philosophy.eyebrow}
             </span>
             <h2 className="font-display text-3xl sm:text-5xl font-extrabold text-[#2E2522] tracking-tight mb-4">
-              Why Study With Literature Edit?
+              {c.philosophy.title}
             </h2>
           </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 sm:gap-10 w-full">
-            {philosophyPillars.map((pil, idx) => (
+            {c.philosophy.pillars.map((pil, idx) => (
               <ScrollReveal
-                key={pil.title}
+                key={idx}
                 delay={idx * 100}
                 className="p-10 bg-[#FCFAF7] border-t-4 border-t-[#9E3E26] border-x border-b border-[#C5A880]/35 rounded-2xl text-center flex flex-col items-center shadow-sm hover:shadow-md transition-shadow"
               >
@@ -447,10 +306,10 @@ export default async function ProgrammesPage() {
               &ldquo;
             </span>
             <blockquote className="font-serif-body italic text-2xl sm:text-4xl text-[#9E3E26] font-bold leading-relaxed mb-8">
-              &quot;Great writing begins with careful reading, and careful reading begins with curiosity.&quot;
+              &quot;{c.closingQuote.quote}&quot;
             </blockquote>
             <cite className="font-display text-xs tracking-[0.28em] text-[#2E2522]/80 not-italic uppercase font-bold block">
-              &mdash; Literature Edit
+              &mdash; {c.closingQuote.attribution}
             </cite>
           </ScrollReveal>
         </section>

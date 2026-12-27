@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ insertOne: vi.fn(), updateOne: vi.fn(), createIndex: vi.fn() }));
-vi.mock('../../lib/mongodb', () => ({ default: Promise.resolve({ db: () => ({ collection: () => mocks }) }) }));
+vi.mock('../../lib/mongodb', () => ({ default: async () => ({ db: () => ({ collection: () => mocks }) }) }));
 import { POST as contact } from '../../app/api/contact/route';
 import { POST as newsletter } from '../../app/api/newsletter/route';
 const request = (data: unknown) => new Request('http://localhost/api/forms', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });

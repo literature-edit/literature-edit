@@ -1,13 +1,15 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   get: vi.fn(), set: vi.fn(), delete: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(),
-  toArray: vi.fn(), upload: vi.fn(),
+  toArray: vi.fn(), upload: vi.fn(), attempt: vi.fn(), recordAttempt: vi.fn(), clearAttempts: vi.fn(),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/server', async original => ({ ...await original<typeof import('next/server')>(), after: vi.fn() }));
 vi.mock('next/headers', () => ({ cookies: async () => mocks }));
-vi.mock('../../lib/mongodb', () => ({ default: Promise.resolve({ db: () => ({ collection: () => ({
-  findOne: mocks.findOne, updateOne: mocks.updateOne, find: () => ({ toArray: mocks.toArray }),
-}) }) }) }));
+vi.mock('../../lib/mongodb', () => ({ default: async () => ({ db: () => ({ collection: (name: string) => name === 'login_attempts'
+  ? { findOne: mocks.attempt, updateOne: mocks.recordAttempt, deleteOne: mocks.clearAttempts, createIndex: async () => '' }
+  : { findOne: mocks.findOne, updateOne: mocks.updateOne, find: () => ({ toArray: mocks.toArray }) },
+}) }) }));
 vi.mock('../../lib/seed', () => ({ seedDatabase: vi.fn() }));
 vi.mock('cloudinary', () => ({ v2: { config: vi.fn(), uploader: { upload: mocks.upload } } }));
 import { revalidatePath } from 'next/cache';
@@ -69,6 +71,14 @@ it('sets an HTTP-only session cookie on successful login', async () => {
   expect((await login(request('/api/admin/login', { username: 'tester', password: 'correct' }))).status).toBe(200);
   expect(mocks.set).toHaveBeenCalledWith('session', expect.any(String), expect.objectContaining({ httpOnly: true, sameSite: 'lax', path: '/' }));
 });
+it('blocks sign-in after repeated failures, even with the right password', async () => {
+  mocks.findOne.mockResolvedValue({ _id: '123', username: 'tester', password: hashPassword('correct') });
+  mocks.attempt.mockResolvedValueOnce({ count: 5, expiresAt: new Date(Date.now() + 60_000) });
+  expect((await login(request('/api/admin/login', { username: 'tester', password: 'correct' }))).status).toBe(429);
+  mocks.attempt.mockResolvedValueOnce({ count: 5, expiresAt: new Date(Date.now() - 1) });
+  expect((await login(request('/api/admin/login', { username: 'tester', password: 'correct' }))).status).toBe(200);
+  expect(mocks.clearAttempts).toHaveBeenCalled();
+});
 it('deletes the session on logout', async () => {
   expect((await logout()).status).toBe(200);
   expect(mocks.delete).toHaveBeenCalledWith('session');
@@ -108,4 +118,13 @@ it('saves successive hero replacements without overwriting other page content', 
   mocks.findOne.mockResolvedValue({ slug: 'home', image: images[1] });
   const response = await GET(new Request('http://localhost/api/admin/pages?slug=home'));
   expect(await response.json()).toMatchObject({ image: images[1] });
+});
+
+it('accepts JPEG content named PNG and sends the detected MIME type to Cloudinary', async () => {
+  mocks.upload.mockResolvedValue({ secure_url: 'https://res.cloudinary.com/studio/image/upload/hero.jpg', public_id: 'hero' });
+  const form = new FormData();
+  form.append('file', new File([Buffer.from([255,216,255,224])], 'hero-book.png', { type: 'image/png' }));
+  const response = await upload(new Request('http://localhost/api/admin/upload', { method: 'POST', body: form }));
+  expect(response.status).toBe(200);
+  expect(mocks.upload).toHaveBeenCalledWith(expect.stringMatching(/^data:image\/jpeg;base64,/), expect.any(Object));
 });

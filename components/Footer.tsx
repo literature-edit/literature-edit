@@ -3,15 +3,13 @@ import { getPageData } from "../lib/db-pages";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  legalFooterLinks,
-  programmeFooterLinks,
-  quickFooterLinks,
-} from "../data/site";
+import { legalFooterLinks } from "../data/site";
+import { getContent } from "../lib/content";
 import Logo from "./Logo";
 
 export default async function Footer() {
   const home = await getPageData("home");
+  const { footer, contactDetails: contact } = getContent("home", home?.content);
   const currentYear = new Date().getFullYear();
 
   return (
@@ -27,7 +25,7 @@ export default async function Footer() {
             />
           </div>
           <span className="font-display text-sm font-semibold tracking-wider text-[#9E3E26]">
-            LITERATURE EDIT
+            {footer.brandName}
           </span>
           <p className="font-serif-body text-[14px] sm:text-[15px] leading-relaxed text-[#2E2522]/90 font-medium mt-2 max-w-xs">
             {home?.footerTagline ?? "A Literary Studio for Readers, Writers & Thinkers."}
@@ -39,7 +37,7 @@ export default async function Footer() {
           {/* Social Icons */}
           <div className="flex items-center gap-4 mt-6">
             <a
-              href="https://www.instagram.com/litedit_by_asma/"
+              href={contact.instagramLink}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#9E3E26] hover:text-[#85321E] transition-colors"
@@ -52,7 +50,7 @@ export default async function Footer() {
               </svg>
             </a>
             <a
-              href="https://www.linkedin.com/in/asma-khan-716a39160/"
+              href={contact.linkedinLink}
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#9E3E26] hover:text-[#85321E] transition-colors"
@@ -65,7 +63,7 @@ export default async function Footer() {
               </svg>
             </a>
             <a
-              href="mailto:asmakhan@literatureedit.com"
+              href={`mailto:${contact.email}`}
               className="text-[#9E3E26] hover:text-[#85321E] transition-colors"
               aria-label="Email"
             >
@@ -80,13 +78,13 @@ export default async function Footer() {
         {/* Column 2: Quick Links */}
         <div className="lg:col-span-2 flex flex-col">
           <span className="font-display text-xs sm:text-[13px] tracking-[0.2em] font-bold text-[#9E3E26] mb-4 uppercase">
-            Navigation
+            {footer.navigationTitle}
           </span>
           <nav className="flex flex-col gap-2.5 font-serif-body text-[14px] sm:text-[15px] font-medium text-[#2E2522]">
-            {quickFooterLinks.map((link) => (
+            {footer.navigation.map((link, index) => (
               <Link
-                key={link.href}
-                href={link.href}
+                key={index}
+                href={link.link}
                 className="hover:text-[#9E3E26] transition-colors duration-200"
               >
                 {link.label}
@@ -98,13 +96,13 @@ export default async function Footer() {
         {/* Column 3: Programmes */}
         <div className="lg:col-span-3 flex flex-col">
           <span className="font-display text-xs sm:text-[13px] tracking-[0.2em] font-bold text-[#9E3E26] mb-4 uppercase">
-            Programmes
+            {footer.programmesTitle}
           </span>
           <nav className="flex flex-col gap-2.5 font-serif-body text-[14px] sm:text-[15px] font-medium text-[#2E2522]">
-            {programmeFooterLinks.map((link) => (
+            {footer.programmes.map((link, index) => (
               <Link
-                key={link.href}
-                href={link.href}
+                key={index}
+                href={link.link}
                 className="hover:text-[#9E3E26] transition-colors duration-200"
               >
                 {link.label}
@@ -116,22 +114,22 @@ export default async function Footer() {
         {/* Column 4: Contact */}
         <div className="lg:col-span-3 flex flex-col">
           <span className="font-display text-xs sm:text-[13px] tracking-[0.2em] font-bold text-[#9E3E26] mb-4 uppercase">
-            Contact
+            {footer.contactTitle}
           </span>
           <div className="flex flex-col font-serif-body text-[14px] sm:text-[15px] leading-relaxed text-[#2E2522]/90 font-medium space-y-2">
             <a
-              href="mailto:asmakhan@literatureedit.com"
+              href={`mailto:${contact.email}`}
               className="hover:text-[#9E3E26] transition-colors underline decoration-[#C5A880]/50 underline-offset-4"
             >
-              asmakhan@literatureedit.com
+              {contact.email}
             </a>
             <a
-              href="tel:+918369663562"
+              href={`tel:${contact.phone.replace(/[^+\d]/g, "")}`}
               className="hover:text-[#9E3E26] transition-colors"
             >
-              +91 8369663562
+              {contact.phone}
             </a>
-            <p className="opacity-90 pt-1">Mumbai, India</p>
+            <p className="opacity-90 pt-1">{contact.location}</p>
           </div>
         </div>
       </div>

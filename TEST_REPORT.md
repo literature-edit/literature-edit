@@ -1,3 +1,36 @@
+# Literature Edit — audit re-check, 27 December 2026
+
+The October report below was re-checked against the code. Three browser tests were failing, and several problems were not covered. Current result: **56 unit/API tests and 65 browser tests pass**; the optional real-Cloudinary test was skipped. TypeScript, ESLint and the production build pass. The browser suite ran on installed Google Chrome against isolated temporary databases.
+
+| Problem found | Correction |
+| --- | --- |
+| `hero-books.png` had been renamed, breaking images on Journal, IGCSE English, University Mentorship and "The Latest" | Original filename restored; stored pages already refer to it |
+| Privacy and Terms showed an unrelated IB English essay, byline, tags and author bio | Policy pages show only their own content |
+| Editors offered fields the public page never displays, and saved empty article data to those pages | Each editor shows and saves only fields its page uses |
+| Unsaved edits were lost when switching pages | Unsaved indicator and confirmation before leaving |
+| Save/upload messages appeared off screen; expired sessions gave a bare "Unauthorized" | Message stays in view; expiry is explained and edits are kept |
+| Typing a partial or external image URL could crash the editor in development | Preview renders only supported image locations |
+| If MongoDB was down at startup, the server never reconnected | A new connection is attempted on the next request |
+| Fallback content rendered during an outage could stay published until the next save | Public pages also refresh every 5 minutes |
+| Deleting every card in a Home list brought back sample cards | An empty list hides that section or its cards |
+| Navbar did not stick on About, Programmes and 404 | `overflow-x: clip`, as required by AGENTS.md |
+| About and category pages shared Home's tab title | Each has its own title and description |
+| `.env.local` was still tracked by Git, contrary to the October report | Removed from tracking (local file kept). It remains in history: rotate those credentials |
+
+## Admin content now drives the whole site
+
+| Change | Evidence |
+| --- | --- |
+| Cards, headings, buttons, images and links on Programmes, Editorial Services, Resources, Journal, Contact and About, plus the header, menu, contact details, footer, sidebar and article page wording, are editable. Shared items are on the Home page editor. | For all 17 pages a test takes what the editor saves, changes every value, and confirms each one appears publicly |
+| A page loaded by a visitor during a save could keep old content for up to 5 minutes | Reproduced in 19 of 60 forced overlaps. After the fix, 14 of 40 overlapped and none stayed stale; the page corrects itself about 2 seconds after the save |
+| Same design | Old and new builds compared on 17 pages and the 404, desktop and phone: same text, links, titles and page height, with under 0.01% of pixels visibly different |
+| Lighter pages | About 45% less data on first load (Home on desktop 3.6 MB to 2.1 MB), mainly from the background texture and preloader logo |
+| Sign-in pauses for 15 minutes after 5 failed attempts from one visitor for one username | Unit and browser tests |
+
+Still in code: contact form labels, 404 wording, small card labels such as "Ideal For", and the legal links. Not addressed: inquiries are not emailed.
+
+---
+
 # Literature Edit — fixes verified, 27 October 2026
 
 The application defects from the audit have been corrected. All **89 automated tests pass**. Contact inquiries and newsletter subscriptions now persist in MongoDB and are available in admin; outbound email notifications and campaigns require a mail provider and are not configured.

@@ -1,16 +1,16 @@
-"use client";
-
 import React from "react";
+import type { contentDefaults } from "../data/page-content";
 import Image from "next/image";
 import Link from "next/link";
 import ScrollReveal from "./ScrollReveal";
 
 interface QuoteSectionProps {
+  content: (typeof contentDefaults)["home"]["closing"];
   ctaTitle?: string;
   ctaText?: string;
 }
 
-export default function QuoteSection({
+export default function QuoteSection({ content,
   ctaTitle,
   ctaText,
 }: QuoteSectionProps) {
@@ -27,7 +27,6 @@ export default function QuoteSection({
           src="/books.webp"
           alt="Books background decoration"
           fill
-          priority
           className="object-contain object-right-bottom mix-blend-multiply"
         />
       </div>
@@ -44,7 +43,7 @@ export default function QuoteSection({
           href="/contact"
           className="inline-flex items-center justify-center px-8 py-4 bg-[#FAF6F0] hover:bg-[#C5A880] text-[#9E3E26] hover:text-[#2E2522] text-xs tracking-[0.2em] font-display font-bold uppercase transition-all duration-300 rounded shadow-md"
         >
-          Book a Consultation
+          {content.buttonText}
         </Link>
       </ScrollReveal>
     </section>

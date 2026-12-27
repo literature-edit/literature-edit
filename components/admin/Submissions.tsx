@@ -10,8 +10,9 @@ export default function Submissions() {
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/admin/submissions', { signal: controller.signal, cache: 'no-store' }).then(async response => {
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Unable to load submissions');
+      const result = await response.json().catch(() => null);
+      if (response.status === 401) throw new Error('Your session has expired. Sign in again in a new tab, then refresh submissions.');
+      if (!response.ok) throw new Error(result?.error || 'Unable to load submissions');
       setData(result);
       setError('');
     }).catch(error => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : 'Unable to load submissions'); });

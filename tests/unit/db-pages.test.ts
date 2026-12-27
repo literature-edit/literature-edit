@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ findOne: vi.fn() }));
-vi.mock('../../lib/mongodb', () => ({ default: Promise.resolve({ db: () => ({ collection: () => mocks }) }) }));
+vi.mock('../../lib/mongodb', () => ({ default: async () => ({ db: () => ({ collection: () => mocks }) }) }));
 import { getPageData } from '../../lib/db-pages';
 import { pageMap } from '../../data/site';
 

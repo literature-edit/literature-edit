@@ -23,8 +23,11 @@ const field = (page: Page, label: string) => {
     .locator('..').locator('input:not([type=file]), textarea').first();
 };
 
+// Cards have their own upload buttons, so pick the hero one explicitly.
+const heroUpload = (page: Page) => page.getByRole('heading', { name: 'Hero Image & Media (Cloudinary)', exact: true }).locator('..').locator('input[type=file]');
+
 for (const entry of pages) {
-  test(`public page renders: ${entry.slug}`, async ({ page, request }) => {
+  test(`public page renders: ${entry.slug}`, async ({ page, request, baseURL }) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     const response = await page.goto(entry.slug === 'home' ? '/' : `/${entry.slug}`);
@@ -40,7 +43,7 @@ for (const entry of pages) {
       }
     });
     const imageSources = await page.locator('img').evaluateAll(images => images.map(image => (image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src));
-    for (const source of [...new Set(imageSources)].filter(source => source.startsWith('http://127.0.0.1:3100'))) {
+    for (const source of [...new Set(imageSources)].filter(source => source.startsWith(baseURL!))) {
       const image = await request.get(source);
       expect.soft(image.status(), `image ${source}`).toBe(200);
     }
@@ -122,7 +125,8 @@ test('admin login, all page editors, save persistence, preview and logout', asyn
   for (const entry of pages) {
     await page.locator('aside').getByRole('button', { name: entry.label, exact: true }).click();
     await expect(page.locator('h1')).toHaveText(`Edit: ${entry.label}`);
-    await expect(field(page, 'Hero Title')).not.toHaveValue('');
+    // About's heading is edited through its founder section.
+    await expect(field(page, entry.slug === 'about' ? 'Founder Section Title' : 'Hero Title')).not.toHaveValue('');
     await expect(page.getByRole('link', { name: 'View Live Page' })).toHaveAttribute('href', entry.slug === 'home' ? '/' : `/${entry.slug}`);
   }
   await page.locator('aside').getByRole('button', { name: 'IGCSE English', exact: true }).click();
@@ -204,9 +208,9 @@ test('admin home and about sections, testimonials and image URL persist', async 
 test('admin upload and save errors are shown and controls recover (API responses mocked)', async ({ page }) => {
   await login(page);
   await page.route('**/api/admin/upload', route => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"QA upload unavailable"}' }));
-  await page.locator('input[type=file]').last().setInputFiles({ name: 'qa.png', mimeType: 'image/png', buffer: Buffer.from('QA image') });
+  await heroUpload(page).setInputFiles({ name: 'qa.png', mimeType: 'image/png', buffer: Buffer.from('QA image') });
   await expect(page.getByText('QA upload unavailable')).toBeVisible();
-  await expect(page.locator('input[type=file]').last()).toBeEnabled();
+  await expect(heroUpload(page)).toBeEnabled();
   await page.route('**/api/admin/pages', route => route.request().method() === 'PUT'
     ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"QA save unavailable"}' })
     : route.continue());
@@ -217,14 +221,19 @@ test('admin upload and save errors are shown and controls recover (API responses
 
 test('admin upload URL populates the correct main and founder fields (provider mocked)', async ({ page }) => {
   await login(page);
-  await page.route('**/api/admin/upload', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"url":"/about.webp","publicId":"qa-mocked"}' }));
-  await page.locator('input[type=file]').last().setInputFiles({ name: 'qa.png', mimeType: 'image/png', buffer: Buffer.from('QA image') });
-  await expect(page.getByText('Image uploaded to Cloudinary successfully!')).toBeVisible();
-  await expect(field(page, 'Image URL')).toHaveValue('/about.webp');
+  try {
+  await page.route('**/api/admin/upload', route => route.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"url":"https://res.cloudinary.com/qa/image/upload/qa.png","publicId":"qa-mocked"}' }));
+  await heroUpload(page).setInputFiles({ name: 'qa.png', mimeType: 'image/png', buffer: Buffer.from('QA image') });
+  await expect(page.getByText('Image saved to the page successfully!')).toBeVisible();
+  await expect(field(page, 'Image URL')).toHaveValue('https://res.cloudinary.com/qa/image/upload/qa.png');
   await page.locator('aside').getByRole('button', { name: 'About', exact: true }).click();
   await page.locator('input[type=file]').first().setInputFiles({ name: 'qa.png', mimeType: 'image/png', buffer: Buffer.from('QA image') });
-  await expect(page.getByText('Image uploaded to Cloudinary successfully!')).toBeVisible();
-  await expect(field(page, 'Founder Image URL')).toHaveValue('/about.webp');
+  await expect(page.getByText('Image saved to the page successfully!')).toBeVisible();
+  await expect(field(page, 'Founder Image URL')).toHaveValue('https://res.cloudinary.com/qa/image/upload/qa.png');
+  } finally {
+    await page.request.put('/api/admin/pages', { data: { slug: 'home', image: '/hero-books.png' } });
+    await page.request.put('/api/admin/pages', { data: { slug: 'about', founderImage: '/about.webp' } });
+  }
 });
 
 test('sitemap and robots include public routes and exclude admin', async ({ request }) => {

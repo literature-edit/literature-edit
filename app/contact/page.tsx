@@ -69,34 +69,18 @@ const InfoCard = ({ title, subtitle, description, icon, index }: InfoCardProps) 
 };
 
 import { getPageData } from "../../lib/db-pages";
+import { getContent } from "../../lib/content";
+import { getPageMetadata } from "../../lib/page-metadata";
+
+export const generateMetadata = () => getPageMetadata("contact");
 
 export default async function ContactPage() {
   const page = await getPageData("contact");
+  const c = getContent("contact", page?.content);
   const displayTitle = page?.title || "Contact";
   const displayIntro = page?.intro || "Tell us what you are reading, writing, or preparing for. Reach out for academic enquiries, editing drafts, statements, or dynamic consultations.";
   const displayImage = page?.image || "/vintage-studio.png";
   const displayImageAlt = page?.imageAlt || "Warm study room with a typewriter and bookshelves";
-
-  const contactInfoList = [
-    {
-      title: "Email Inquiry",
-      subtitle: "asmakhan@literatureedit.com",
-      description: "Share the manuscript size, deadlines, learner goals, or specific texts you would like to review.",
-      icon: "/personalised-mentorship.webp",
-    },
-    {
-      title: "Direct Contact / WhatsApp",
-      subtitle: "+91 8369663562",
-      description: "Reach out via call or message for quick programme queries or consultation scheduling.",
-      icon: "/academic-excellence.webp",
-    },
-    {
-      title: "Studio Location",
-      subtitle: "Mumbai & Japan",
-      description: "Mentorship and editorial feedback are conducted remotely for authors and students globally.",
-      icon: "/critikal-thinking.webp",
-    },
-  ];
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] overflow-x-clip">
@@ -134,20 +118,20 @@ export default async function ContactPage() {
           {/* Header */}
           <div className="mb-20 text-center relative">
             <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-[0.08em] text-[#9E3E26] relative inline-block">
-              Communication Channels
+              {c.channels.title}
               <UnderlineScribble />
             </h2>
           </div>
 
           {/* Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 lg:gap-10 pt-4">
-            {contactInfoList.map((info, index) => (
+            {c.channels.cards.map((info, index) => (
               <InfoCard
-                key={info.title}
+                key={index}
                 title={info.title}
                 subtitle={info.subtitle}
                 description={info.description}
-                icon={info.icon}
+                icon={info.image}
                 index={index}
               />
             ))}
@@ -161,58 +145,32 @@ export default async function ContactPage() {
             {/* Left Column: Guidance */}
             <ScrollReveal className="lg:col-span-5 flex flex-col justify-center">
               <span className="font-display text-[10px] font-bold tracking-[0.2em] text-[#9E3E26]/80 uppercase mb-3">
-                Expectations
+                {c.expectations.eyebrow}
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2E2522] tracking-wide mb-6 leading-tight">
-                Begin with the question in front of you.
+                {c.expectations.title}
               </h2>
               <p className="font-serif-body text-[14px] sm:text-[15px] leading-relaxed text-[#2E2522]/85 font-medium mb-8">
-                Whether it is a difficult text, a draft that needs direction, or an application that has to sound human, the studio can help you find the next sentence. Reach out via the form, and we&apos;ll reply shortly.
+                {c.expectations.text}
               </p>
 
               {/* Step list */}
               <div className="space-y-6">
-                <div className="flex items-start gap-4">
+                {c.expectations.steps.map((step, index) => (
+                <div key={index} className="flex items-start gap-4">
                   <div className="font-display text-[11px] font-bold text-[#9E3E26] bg-[#C5A880]/15 w-8 h-8 rounded-full flex items-center justify-center border border-[#C5A880]/20 flex-shrink-0">
-                    1
+                    {index + 1}
                   </div>
                   <div>
                     <h4 className="font-display text-xs font-bold text-[#2E2522] uppercase tracking-wider mb-1">
-                      Initial Review
+                      {step.title}
                     </h4>
                     <p className="font-serif-body text-xs leading-relaxed text-[#2E2522]/80 font-medium">
-                      We read your message and review details regarding the syllabus, goals, or manuscript length.
+                      {step.description}
                     </p>
                   </div>
                 </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="font-display text-[11px] font-bold text-[#9E3E26] bg-[#C5A880]/15 w-8 h-8 rounded-full flex items-center justify-center border border-[#C5A880]/20 flex-shrink-0">
-                    2
-                  </div>
-                  <div>
-                    <h4 className="font-display text-xs font-bold text-[#2E2522] uppercase tracking-wider mb-1">
-                      Consultation Booking
-                    </h4>
-                    <p className="font-serif-body text-xs leading-relaxed text-[#2E2522]/80 font-medium">
-                      We schedule a brief, focused call to map requirements and agree on the support rhythm.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-4">
-                  <div className="font-display text-[11px] font-bold text-[#9E3E26] bg-[#C5A880]/15 w-8 h-8 rounded-full flex items-center justify-center border border-[#C5A880]/20 flex-shrink-0">
-                    3
-                  </div>
-                  <div>
-                    <h4 className="font-display text-xs font-bold text-[#2E2522] uppercase tracking-wider mb-1">
-                      Actionable Plan
-                    </h4>
-                    <p className="font-serif-body text-xs leading-relaxed text-[#2E2522]/80 font-medium">
-                      We secure calendar slots, developmental deadlines, or class tracks, and begin our collaborative work.
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
             </ScrollReveal>
 

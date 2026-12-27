@@ -5,6 +5,8 @@ import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import ScrollReveal from "../../components/ScrollReveal";
 import { getPageData } from "../../lib/db-pages";
+import { getContent } from "../../lib/content";
+import { getPageMetadata } from "../../lib/page-metadata";
 import { AudienceCard } from "../../data/site";
 
 // Gold hand-drawn style underline doodle
@@ -64,8 +66,11 @@ const OrganicImage = ({ src, alt, index = 0, priority = false }: OrganicImagePro
   );
 };
 
+export const generateMetadata = () => getPageMetadata("about");
+
 export default async function AboutPage() {
   const page = await getPageData("about");
+  const c = getContent("about", page?.content);
 
   // Section 1: Meet the Founder
   const founderTitle: string = page?.founderTitle || page?.title || "Meet Asma Khan";
@@ -151,7 +156,7 @@ export default async function AboutPage() {
     "The purpose of literature is not merely to teach us what to think, but to help us discover how to think.";
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] overflow-x-hidden relative">
+    <div className="min-h-screen bg-[#FAF6F0] overflow-x-clip relative">
 
 
       <Navbar />
@@ -183,13 +188,13 @@ export default async function AboutPage() {
                   href="#story"
                   className="inline-flex items-center justify-center px-7 py-3.5 bg-[#9E3E26] hover:bg-[#85321E] text-[#FAF6F0] text-xs tracking-[0.2em] font-display font-bold uppercase transition-all duration-300 rounded shadow-sm"
                 >
-                  Our Story
+                  {c.buttons.storyButton}
                 </a>
                 <Link
                   href="/contact"
                   className="inline-flex items-center justify-center px-7 py-3.5 border border-[#9E3E26]/40 hover:border-[#9E3E26] text-[#9E3E26] hover:bg-[#9E3E26]/5 text-xs tracking-[0.2em] font-display font-bold uppercase transition-all duration-300 rounded"
                 >
-                  Get In Touch
+                  {c.buttons.contactButton}
                 </Link>
               </div>
             </ScrollReveal>
@@ -323,7 +328,7 @@ export default async function AboutPage() {
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-[#C5A880]/20 flex items-center justify-between text-xs font-display font-bold text-[#9E3E26]">
-                    <span>Learn More</span>
+                    <span>{c.audience.cardFooterText}</span>
                     <span className="transition-transform group-hover:translate-x-1">→</span>
                   </div>
                 </ScrollReveal>
@@ -355,8 +360,8 @@ export default async function AboutPage() {
             <ScrollReveal delay={120} className="lg:col-span-5 flex justify-center">
               <div className="relative w-full max-w-[420px] aspect-[4/5] rounded-2xl overflow-hidden border border-[#C5A880]/30 shadow-xl group">
                 <Image
-                  src="/vintage-studio.png"
-                  alt="Literature Edit Editorial Studio"
+                  src={c.beyondTeaching.image}
+                  alt={c.beyondTeaching.imageDescription}
                   fill
                   sizes="(max-width: 1024px) 100vw, 420px"
                   className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -364,10 +369,10 @@ export default async function AboutPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-[#2E2522]/60 via-transparent to-transparent" />
                 <div className="absolute bottom-6 left-6 right-6 text-[#FAF6F0]">
                   <p className="font-display text-xs uppercase tracking-[0.2em] font-bold text-[#C5A880]">
-                    Editorial Studio &amp; Research
+                    {c.beyondTeaching.captionTitle}
                   </p>
                   <p className="font-serif-body text-sm font-medium mt-1">
-                    Where educational clarity meets publishing expertise.
+                    {c.beyondTeaching.captionText}
                   </p>
                 </div>
               </div>
@@ -402,7 +407,7 @@ export default async function AboutPage() {
               href="/contact"
               className="inline-flex items-center justify-center border border-[#FAF6F0]/60 px-8 py-4 font-display text-xs font-bold uppercase tracking-[0.2em] text-[#FAF6F0] transition-all duration-300 hover:bg-[#FAF6F0] hover:text-[#9E3E26] rounded"
             >
-              Join Our Community
+              {c.buttons.closingButton}
             </Link>
           </ScrollReveal>
         </section>

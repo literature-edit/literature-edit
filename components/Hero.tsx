@@ -1,10 +1,10 @@
-"use client";
-
 import React from "react";
+import type { contentDefaults } from "../data/page-content";
 import Image from "next/image";
 import Link from "next/link";
 
 interface HeroProps {
+  content: (typeof contentDefaults)["home"]["hero"];
   title?: string;
   eyebrow?: string;
   intro?: string;
@@ -12,7 +12,7 @@ interface HeroProps {
   imageAlt?: string;
 }
 
-export default function Hero({ title, eyebrow, intro, image, imageAlt }: HeroProps) {
+export default function Hero({ content, title, eyebrow, intro, image, imageAlt }: HeroProps) {
   const displayTitle = title || "LITERATURE EDIT";
   const displayEyebrow = eyebrow || "Read Closely. Think Boldly. Write Authentically.";
   const displayIntro = intro || "A literary studio dedicated to thoughtful teaching, editorial excellence, and academic mentorship. From IGCSE and IB classrooms to university applications and editorial projects, every interaction is rooted in curiosity, clarity, and craft.";
@@ -52,7 +52,7 @@ export default function Hero({ title, eyebrow, intro, image, imageAlt }: HeroPro
           {/* Right Side: Paragraph Intro, Highlights & CTA Buttons */}
           <div className="lg:col-span-7 flex flex-col items-start lg:pl-4">
             <span className="font-display text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.28em] text-[#9E3E26] bg-[#9E3E26]/10 px-4 py-1.5 rounded-full mb-4 inline-block">
-              Asma Khan&apos;s Literary Studio
+              {content.badge}
             </span>
 
             <p className="font-serif-body text-base sm:text-lg text-[#2E2522]/90 leading-[1.75] font-medium mb-6">
@@ -61,33 +61,29 @@ export default function Hero({ title, eyebrow, intro, image, imageAlt }: HeroPro
 
             {/* Studio Badges / Highlights Row */}
             <div className="flex flex-wrap gap-2.5 mb-8">
-              <span className="font-display text-[10px] font-bold uppercase tracking-[0.16em] text-[#2E2522] bg-[#FCFAF7] border border-[#C5A880]/40 px-3.5 py-1.5 rounded-md shadow-2xs">
-                IGCSE & IB English
+              {content.tags.map((tag, index) => (
+                <span key={index} className="font-display text-[10px] font-bold uppercase tracking-[0.16em] text-[#2E2522] bg-[#FCFAF7] border border-[#C5A880]/40 px-3.5 py-1.5 rounded-md shadow-2xs">
+                {tag}
               </span>
-              <span className="font-display text-[10px] font-bold uppercase tracking-[0.16em] text-[#2E2522] bg-[#FCFAF7] border border-[#C5A880]/40 px-3.5 py-1.5 rounded-md shadow-2xs">
-                Academic Writing & Mentorship
-              </span>
-              <span className="font-display text-[10px] font-bold uppercase tracking-[0.16em] text-[#2E2522] bg-[#FCFAF7] border border-[#C5A880]/40 px-3.5 py-1.5 rounded-md shadow-2xs">
-                Editorial Services
-              </span>
+              ))}
             </div>
 
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-4">
               <Link
-                href="/contact"
+                href={content.primaryButtonLink}
                 className="px-7 py-3.5 bg-[#9E3E26] hover:bg-[#80311e] text-[#FAF6F0] font-display text-xs font-bold uppercase tracking-[0.2em] rounded shadow-md transition-all duration-300 inline-flex items-center gap-2 group"
               >
-                Book a Consultation
+                {content.primaryButton}
                 <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
                   →
                 </span>
               </Link>
               <Link
-                href="/programmes"
+                href={content.secondaryButtonLink}
                 className="px-7 py-3.5 bg-[#FCFAF7] border border-[#C5A880]/50 hover:bg-[#2E2522] hover:text-[#FAF6F0] hover:border-[#2E2522] text-[#2E2522] font-display text-xs font-bold uppercase tracking-[0.2em] rounded shadow-2xs transition-all duration-300 inline-flex items-center gap-2 group"
               >
-                Explore Programmes
+                {content.secondaryButton}
                 <span className="inline-block transition-transform duration-300 group-hover:translate-x-1">
                   →
                 </span>

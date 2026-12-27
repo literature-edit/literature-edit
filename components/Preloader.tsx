@@ -90,7 +90,7 @@ export default function Preloader() {
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/full-logo.png"
+          src="/full-logo.webp"
           alt="Literature Edit Logo"
           className="w-[320px] h-[320px] sm:w-[400px] sm:h-[400px] object-contain"
           style={{

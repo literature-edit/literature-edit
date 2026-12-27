@@ -1,4 +1,4 @@
-import { validImage, MAX_IMAGE_SIZE } from "@/lib/image-validation";
+import { detectImageType, MAX_IMAGE_SIZE } from "@/lib/image-validation";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { v2 as cloudinary } from "cloudinary";
@@ -38,13 +38,14 @@ export async function POST(request: Request) {
     }
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    if (!validImage(buffer, file.type)) {
+    const imageType = detectImageType(buffer);
+    if (!imageType) {
       return NextResponse.json({ error: "Choose a valid PNG, JPEG, GIF or WebP image" }, { status: 400 });
     }
 
     // Convert the buffer to base64 to upload to Cloudinary
     const base64Data = buffer.toString("base64");
-    const dataURI = `data:${file.type};base64,${base64Data}`;
+    const dataURI = `data:${imageType};base64,${base64Data}`;
 
     console.log("Uploading file to Cloudinary...");
     const uploadResult = await cloudinary.uploader.upload(dataURI, {

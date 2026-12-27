@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import clientPromise from "@/lib/mongodb";
+import getClient from "@/lib/mongodb";
 import { verifyPassword, createPasswordHash, createSessionToken } from "@/lib/auth";
+import { loginLimiter } from "@/lib/login-limit";
 import { seedDatabase } from "@/lib/seed";
 
 export async function POST(request: Request) {
@@ -24,23 +25,20 @@ export async function POST(request: Request) {
       );
     }
 
-    const client = await clientPromise;
+    const client = await getClient();
     const db = client.db("literature-edit");
 
-    const admin = await db.collection("admins").findOne({ username });
-    if (!admin) {
-      return NextResponse.json(
-        { error: "Invalid username or password" },
-        { status: 401 }
-      );
+    const limiter = loginLimiter(db, request, username.trim());
+    if (await limiter.blocked()) {
+      return NextResponse.json({ error: "Too many failed sign-in attempts. Please try again in 15 minutes." }, { status: 429 });
     }
 
-    if (!verifyPassword(password, admin.password)) {
-      return NextResponse.json(
-        { error: "Invalid username or password" },
-        { status: 401 }
-      );
+    const admin = await db.collection("admins").findOne({ username: username.trim() });
+    if (!admin || !verifyPassword(password, admin.password)) {
+      await limiter.fail();
+      return NextResponse.json({ error: "Invalid username or password" }, { status: 401 });
     }
+    await limiter.clear();
 
     if (!admin.password.startsWith("scrypt:")) {
       await db.collection("admins").updateOne({ _id: admin._id }, { $set: { password: createPasswordHash(password) } });

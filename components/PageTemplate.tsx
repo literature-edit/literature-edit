@@ -1,4 +1,5 @@
-import NewsletterForm from "./NewsletterForm";
+import { CuratedReads, FeaturedPathways, NewsletterWidget } from "./SidebarWidgets";
+import { getSiteContent } from "../lib/site-content";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -12,19 +13,18 @@ type PageTemplateProps = {
   page: SitePage;
 };
 
-export default function PageTemplate({ page }: PageTemplateProps) {
+export default async function PageTemplate({ page }: PageTemplateProps) {
+  const { articlePages: shared } = await getSiteContent();
   const author = page.author || "Asma Khan";
   const authorRole = page.authorRole || "Founder & Lead Mentor";
   const publishDate = page.publishDate || "July 27, 2026";
   const readTime = page.readTime || "6 min read";
   const tags = page.tags || ["Cambridge English", "IB Literature", "Close Reading", "Academic Writing", "Mentorship"];
 
-  const paragraphs = page.articleParagraphs || [
-    page.intro,
-    "The study of English in international curricula—such as the International Baccalaureate (IB) and Cambridge IGCSE / A Levels—is often misunderstood as an exercise in memorising predefined interpretations. Students are frequently taught to look for 'hidden meanings' as though a text were a riddle with a single locked answer. At Literature Edit, we challenge this formulaic approach.",
-    "Close reading is the beating heart of our teaching methodology. When a student learns to observe how word choice, syntactic rhythm, structural turns, and literary motifs shape meaning, the text opens up. Whether analyzing a poem by Carol Ann Duffy, a prose extract from Chimamanda Ngozi Adichie, or a dramatic soliloquy from Shakespeare, analytical writing transforms from a mechanical chore into a confident intellectual conversation.",
-    "For IB English Language & Literature and IB Literature candidates, mastering Paper 1 (Guided Textual Analysis) and Paper 2 (Comparative Essay) demands a synthesis of conceptual understanding and micro-textual evidence. Our mentorship breaks down these demands into actionable, repeatable routines: constructing a thesis with an interpretive spine, organizing body paragraphs around analytical claims rather than plot points, and crafting conclusions that reflect on broader human implications.",
-  ];
+  const paragraphs = page.articleParagraphs || [];
+  // Policy pages share this layout but are not authored articles.
+  const isPolicy = page.slug === "privacy-policy" || page.slug === "terms-of-service";
+  const pullquote = page.pullquote ?? "Literature is not merely a subject to be examined; it is a discipline of attention, teaching us how to read the world with subtlety and precision.";
 
   const firstParagraph = paragraphs[0] || "";
   const remainingParagraphs = paragraphs.slice(1);
@@ -46,7 +46,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
             {/* Category / Source Tag */}
             <div className="inline-flex items-center justify-center gap-2 mb-4">
               <span className="font-display text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.26em] text-[#9E3E26] bg-[#9E3E26]/10 px-3 py-1 rounded-full">
-                Via Literature Edit
+                {shared.sourceLabel}
               </span>
               <span className="text-[#C5A880]">•</span>
               <span className="font-display text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.24em] text-[#9E3E26]/80">
@@ -65,13 +65,13 @@ export default function PageTemplate({ page }: PageTemplateProps) {
             </h2>
 
             {/* Byline & Date Bar */}
-            <div className="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-display uppercase tracking-widest text-[#2E2522]/75 border-t border-[#C5A880]/30 pt-6 max-w-5xl mx-auto">
+            {!isPolicy && (<div className="flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm font-display uppercase tracking-widest text-[#2E2522]/75 border-t border-[#C5A880]/30 pt-6 max-w-5xl mx-auto">
               <span className="font-bold text-[#2E2522]">By {author}</span>
               <span className="text-[#C5A880]">•</span>
               <span>{publishDate}</span>
               <span className="text-[#C5A880]">•</span>
               <span className="font-semibold text-[#9E3E26]">{readTime}</span>
-            </div>
+            </div>)}
           </ScrollReveal>
         </header>
 
@@ -114,14 +114,14 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                   {remainingParagraphs[0] && <p>{remainingParagraphs[0]}</p>}
 
                   {/* LitHub Signature Pullquote */}
-                  <blockquote className="my-10 p-8 border-l-4 border-[#9E3E26] bg-[#FCFAF7] border-y border-r border-r-[#C5A880]/20 border-y-[#C5A880]/20 rounded-r-lg shadow-sm">
+                  {!isPolicy && pullquote.trim() && (<blockquote className="my-10 p-8 border-l-4 border-[#9E3E26] bg-[#FCFAF7] border-y border-r border-r-[#C5A880]/20 border-y-[#C5A880]/20 rounded-r-lg shadow-sm">
                     <p className="font-serif-body text-xl sm:text-2xl italic text-[#9E3E26] font-bold leading-relaxed">
-                      &quot;{page.pullquote || 'Literature is not merely a subject to be examined; it is a discipline of attention, teaching us how to read the world with subtlety and precision.'}&quot;
+                      &quot;{pullquote}&quot;
                     </p>
                     <cite className="block mt-4 font-display text-xs tracking-widest text-[#2E2522]/70 uppercase not-italic font-bold">
                       — {author}, Literature Edit
                     </cite>
-                  </blockquote>
+                  </blockquote>)}
 
                   {/* Remaining Body Paragraph 2 */}
                   {remainingParagraphs[1] && <p>{remainingParagraphs[1]}</p>}
@@ -130,12 +130,12 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                   {page.highlights && page.highlights.length > 0 && (
                     <div className="my-10 border-y border-[#C5A880]/40 py-8 px-6 bg-[#FCFAF7] text-center rounded-sm">
                       <span className="font-display text-[10px] font-bold tracking-[0.24em] text-[#9E3E26] uppercase block mb-2">
-                        Article Focus • Highlights
+                        {isPolicy ? "At a glance" : shared.highlightsTitle}
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 text-left mt-6">
-                        {page.highlights.map((h) => (
+                        {page.highlights.map((h, index) => (
                           <div
-                            key={h.title}
+                            key={index}
                             className="p-5 bg-[#FAF6F0] border border-[#C5A880]/30 rounded-lg flex flex-col justify-between"
                           >
                             <div>
@@ -175,29 +175,29 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                   </div>
 
                   {/* End Citation */}
-                  <p className="text-center font-serif-body italic text-sm text-[#2E2522]/75">
+                  {!isPolicy && (<p className="text-center font-serif-body italic text-sm text-[#2E2522]/75">
                     From Literature Edit Academic & Mentorship Series. Used with permission of the author, {author}. © 2026 Literature Edit.
-                  </p>
+                  </p>)}
 
                   {/* Tag Badges Container (LitHub tag-container) */}
-                  <div className="my-10 border-t border-[#C5A880]/30 pt-8">
+                  {!isPolicy && tags.length > 0 && (<div className="my-10 border-t border-[#C5A880]/30 pt-8">
                     <span className="font-display text-[10px] font-bold tracking-widest text-[#9E3E26] uppercase block mb-3">
-                      Article Tags
+                      {shared.tagsTitle}
                     </span>
                     <div className="flex flex-wrap gap-2">
-                      {tags.map((tag) => (
+                      {tags.map((tag, index) => (
                         <span
-                          key={tag}
+                          key={index}
                           className="px-3.5 py-1.5 bg-[#FCFAF7] border border-[#C5A880]/40 rounded-full text-xs font-display font-bold text-[#9E3E26] uppercase hover:bg-[#9E3E26] hover:text-white transition-colors cursor-pointer"
                         >
                           {tag}
                         </span>
                       ))}
                     </div>
-                  </div>
+                  </div>)}
 
                   {/* Author Bio Container (LitHub bio-container) */}
-                  <div className="my-12 p-8 bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl flex flex-col sm:flex-row items-center sm:items-start gap-6 shadow-sm">
+                  {!isPolicy && (<div className="my-12 p-8 bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl flex flex-col sm:flex-row items-center sm:items-start gap-6 shadow-sm">
                     <div className="relative w-24 h-24 rounded-full overflow-hidden flex-shrink-0 border-2 border-[#C5A880]/40 shadow-sm">
                       <Image sizes="96px"
                         src={page.authorImage || "/asma-khan.png"}
@@ -218,7 +218,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                           "Asma Khan is an English Language and Literature educator, editor, and researcher with a passion for thoughtful learning and meaningful writing. She has guided hundreds of Cambridge IGCSE, IB, and university students toward academic confidence and editorial clarity."}
                       </p>
                     </div>
-                  </div>
+                  </div>)}
 
                 </div>
               </ScrollReveal>
@@ -226,120 +226,9 @@ export default function PageTemplate({ page }: PageTemplateProps) {
 
             {/* SIDEBAR CONTENT WELL (lg:col-span-4) - Sticky sidebar */}
             <aside className="lg:col-span-4 sticky top-28 self-start space-y-8">
-              {/* LitHub Daily / Newsletter Widget */}
-              <div className="bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl p-7 shadow-sm">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-full bg-[#9E3E26] text-white flex items-center justify-center font-display font-black text-xs tracking-wider">
-                    LE
-                  </div>
-                  <div>
-                    <h3 className="font-display text-base font-extrabold text-[#2E2522]">
-                      Lit Hub Daily
-                    </h3>
-                    <span className="font-serif-body text-xs text-[#2E2522]/70 italic block">
-                      Weekly Curated Insights
-                    </span>
-                  </div>
-                </div>
-                <p className="font-serif-body text-xs text-[#2E2522]/85 leading-relaxed mb-5 font-medium">
-                  Subscribe to receive weekly essays, close reading notes, and academic revision strategies directly in your inbox.
-                </p>
-                <NewsletterForm />
-              </div>
-
-              {/* Featured Pathways Widget */}
-              <div className="bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl p-7 shadow-sm">
-                <h3 className="font-display text-xs font-extrabold tracking-[0.2em] text-[#9E3E26] uppercase border-b border-[#C5A880]/30 pb-3 mb-5">
-                  Featured Pathways
-                </h3>
-                <div className="space-y-5">
-                  {[
-                    {
-                      title: "Cambridge & IB English",
-                      slug: "ib-english",
-                      image: "/Cambridge IB English.webp",
-                      date: "July 27, 2026",
-                    },
-                    {
-                      title: "Editorial Services",
-                      slug: "editorial-services",
-                      image: "/Editorial Services.webp",
-                      date: "July 26, 2026",
-                    },
-                    {
-                      title: "University Mentorship",
-                      slug: "university-mentorship",
-                      image: "/University Application (1).webp",
-                      date: "July 25, 2026",
-                    },
-                    {
-                      title: "Academic Writing",
-                      slug: "academic-writing",
-                      image: "/Research.png from Squoosh.webp",
-                      date: "July 24, 2026",
-                    },
-                  ]
-                    .filter((item) => item.slug !== page.slug)
-                    .slice(0, 3)
-                    .map((item) => (
-                      <Link
-                        key={item.slug}
-                        href={`/${item.slug}`}
-                        className="flex gap-4 group items-center"
-                      >
-                        <div className="relative w-16 h-16 rounded-md overflow-hidden flex-shrink-0 border border-[#C5A880]/25 shadow-sm">
-                          <Image sizes="64px"
-                            src={item.image}
-                            alt={item.title}
-                            fill
-                            className="object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                        </div>
-                        <div className="flex flex-col justify-center">
-                          <span className="font-serif-body text-[11px] text-[#2E2522]/60 font-medium mb-0.5">
-                            {item.date}
-                          </span>
-                          <h4 className="font-display text-xs font-extrabold text-[#2E2522] group-hover:text-[#9E3E26] transition-colors leading-snug">
-                            {item.title}
-                          </h4>
-                        </div>
-                      </Link>
-                    ))}
-                </div>
-              </div>
-
-              {/* Curated Reads Widget */}
-              <div className="bg-[#FCFAF7] border border-[#C5A880]/35 rounded-2xl p-7 shadow-sm">
-                <h3 className="font-display text-xs font-extrabold tracking-[0.2em] text-[#9E3E26] uppercase border-b border-[#C5A880]/30 pb-3 mb-4">
-                  Curated Reads
-                </h3>
-                <ul className="space-y-3 font-serif-body text-xs text-[#2E2522]">
-                  <li>
-                    <Link
-                      href="/thoughtful-explorations"
-                      className="hover:text-[#9E3E26] font-semibold leading-relaxed block transition-colors"
-                    >
-                      • Why We Still Read Literature in an Age of Distraction
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/curated-recommendations"
-                      className="hover:text-[#9E3E26] font-semibold leading-relaxed block transition-colors"
-                    >
-                      • Books That Stay With You: A Studio Reading List
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/teaching-reflections"
-                      className="hover:text-[#9E3E26] font-semibold leading-relaxed block transition-colors"
-                    >
-                      • On Writing With Honesty: Moving Beyond Application Clichés
-                    </Link>
-                  </li>
-                </ul>
-              </div>
+              <NewsletterWidget />
+              <FeaturedPathways excludeLink={`/${page.slug}`} />
+              <CuratedReads />
             </aside>
 
           </div>
@@ -352,44 +241,15 @@ export default function PageTemplate({ page }: PageTemplateProps) {
           <div className="max-w-7xl mx-auto">
             <div className="text-center mb-12">
               <span className="px-8 py-3 bg-[#9E3E26] text-white font-display text-xs tracking-[0.22em] font-bold uppercase rounded shadow-sm inline-block select-none">
-                The Latest
+                {shared.latestTitle}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {[
-                {
-                  title: "Cambridge & IB English",
-                  category: "PROGRAMME",
-                  image: "/Cambridge IB English.webp",
-                  slug: "ib-english",
-                  excerpt: "Close reading, paper strategies, and examination excellence.",
-                },
-                {
-                  title: "Why We Still Read Literature",
-                  category: "ESSAY",
-                  image: "/hero-books.png",
-                  slug: "thoughtful-explorations",
-                  excerpt: "Slowing down on the page in an age of digital distraction.",
-                },
-                {
-                  title: "University Mentorship",
-                  category: "ADMISSIONS",
-                  image: "/University Application (1).webp",
-                  slug: "university-mentorship",
-                  excerpt: "Personal statements and essays with authentic intellectual voice.",
-                },
-                {
-                  title: "Books That Stay With You",
-                  category: "READING LIST",
-                  image: "/desk-books.png",
-                  slug: "curated-recommendations",
-                  excerpt: "Recommended literature across periods for deep reading.",
-                },
-              ].map((card) => (
+              {shared.latest.map((card, index) => (
                 <Link
-                  key={card.title}
-                  href={`/${card.slug}`}
+                  key={index}
+                  href={card.link}
                   className="group flex flex-col bg-[#FAF6F0] border border-[#C5A880]/30 rounded-xl overflow-hidden p-4 shadow-sm hover:border-[#9E3E26]/40 hover:-translate-y-1 transition-all duration-300"
                 >
                   <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden mb-4 border border-[#C5A880]/20">
@@ -410,7 +270,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
                     {card.excerpt}
                   </p>
                   <span className="font-display text-[10px] font-bold text-[#9E3E26] uppercase tracking-wider group-hover:translate-x-1 transition-transform inline-block">
-                    Read More →
+                    {shared.latestLinkText} →
                   </span>
                 </Link>
               ))}
@@ -431,7 +291,7 @@ export default function PageTemplate({ page }: PageTemplateProps) {
               href="/contact"
               className="px-8 py-3.5 bg-[#FAF6F0] hover:bg-[#C5A880] text-[#9E3E26] hover:text-[#2E2522] font-display text-xs tracking-[0.22em] font-bold uppercase rounded shadow-md transition-all duration-300"
             >
-              Book a Consultation
+              {shared.closingButton}
             </Link>
           </ScrollReveal>
         </section>

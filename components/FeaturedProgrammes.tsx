@@ -1,17 +1,17 @@
-"use client";
- 
 import React from "react";
+import type { contentDefaults } from "../data/page-content";
 import Link from "next/link";
 import Image from "next/image";
 import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
  
 interface FeaturedProgrammesProps {
+  content: (typeof contentDefaults)["home"]["whatIOffer"];
   title?: string;
   items?: { title: string; description: string; link?: string; image?: string }[];
 }
 
-export default function FeaturedProgrammes({ title, items }: FeaturedProgrammesProps) {
+export default function FeaturedProgrammes({ content, title, items }: FeaturedProgrammesProps) {
   const displayTitle = title || "WHAT I OFFER";
   const defaultItems = [
     {
@@ -44,16 +44,17 @@ export default function FeaturedProgrammes({ title, items }: FeaturedProgrammesP
     },
   ];
 
-  const programmes = items && items.length > 0 ? items : defaultItems;
+  const programmes = items ?? defaultItems;
+  if (!programmes.length) return null;
 
   return (
     <section id="programmes" className="w-full bg-[#FAF6F0] py-20 px-6 sm:px-12 max-w-7xl mx-auto">
       {/* Title */}
       <div className="mb-16">
         <SectionHeading
-          eyebrow="What We Offer"
+          eyebrow={content.eyebrow}
           title={displayTitle}
-          description="Carefully structured support for students, applicants, and writers who want rigour with a human pulse."
+          description={content.description}
         />
       </div>
  
@@ -61,7 +62,7 @@ export default function FeaturedProgrammes({ title, items }: FeaturedProgrammesP
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-0 border-y border-[#C5A880]/30 py-8 lg:py-4">
         {programmes.map((prog, index) => (
           <ScrollReveal
-            key={prog.title}
+            key={index}
             delay={index * 90}
             className={`flex flex-col items-center text-center px-6 py-10 lg:py-8 group transition-all duration-300 ${
               // Vertical dividers for desktop (index 0, 1, 2 have border-right)
@@ -106,7 +107,7 @@ export default function FeaturedProgrammes({ title, items }: FeaturedProgrammesP
               href={prog.link || "/programmes"}
               className="font-display text-[10px] tracking-[0.2em] font-bold text-[#2E2522] hover:text-[#9E3E26] transition-colors group/link uppercase flex items-center gap-1.5"
             >
-              Learn More
+              {content.cardLinkText}
               <span className="inline-block transition-transform duration-300 group-hover/link:translate-x-1">
                 →
               </span>

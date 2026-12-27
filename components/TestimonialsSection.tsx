@@ -1,15 +1,15 @@
-"use client";
-
 import React from "react";
+import type { contentDefaults } from "../data/page-content";
 import ScrollReveal from "./ScrollReveal";
 import SectionHeading from "./SectionHeading";
 
 interface TestimonialsSectionProps {
+  content: (typeof contentDefaults)["home"]["testimonials"];
   title?: string;
   testimonials?: { quote: string; author?: string }[];
 }
 
-export default function TestimonialsSection({
+export default function TestimonialsSection({ content,
   title,
   testimonials,
 }: TestimonialsSectionProps) {
@@ -22,14 +22,14 @@ export default function TestimonialsSection({
     },
   ];
 
-  const displayTestimonials =
-    testimonials && testimonials.length > 0 ? testimonials : defaultTestimonials;
+  const displayTestimonials = (testimonials ?? defaultTestimonials).filter((t) => t.quote.trim());
+  if (!displayTestimonials.length) return null;
 
   return (
     <section className="w-full bg-[#FCFAF7] border-t border-[#C5A880]/30 py-20 px-6 sm:px-12 relative overflow-hidden">
       <div className="max-w-5xl mx-auto relative z-10">
         <SectionHeading
-          eyebrow="Testimonials"
+          eyebrow={content.eyebrow}
           title={displayTitle}
           align="center"
         />

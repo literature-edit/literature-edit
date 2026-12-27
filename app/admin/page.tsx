@@ -8,11 +8,39 @@ import Link from "next/link";
 import type { SitePage, FeatureCard } from "../../data/site";
 import ListEditor from "../../components/admin/ListEditor";
 import Submissions from "../../components/admin/Submissions";
+import ContentEditor from "../../components/admin/ContentEditor";
+import type { PageContent } from "../../data/page-content";
+import { getContent, hasContent } from "../../lib/content";
+import { SESSION_EXPIRED, uploadImage } from "../../lib/upload-image";
 type OfferItem = NonNullable<SitePage["offerItems"]>[number];
 type ApproachItem = NonNullable<SitePage["myApproachItems"]>[number];
 type TestimonialItem = NonNullable<SitePage["testimonials"]>[number];
 type AudienceCard = NonNullable<SitePage["audienceCards"]>[number];
 type DeskCard = NonNullable<SitePage["deskCards"]>[number];
+
+const splitParagraphs = (value: string) => value.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+// next/image throws on unsupported sources, which would crash the editor mid-typing.
+const canPreview = (src: string) => /^\/(?!\/)[^\\]+$/.test(src) || /^https:\/\/res\.cloudinary\.com\/.+/.test(src);
+
+// Each public page only renders some fields. Offer (and save) just those.
+function editableSections(slug: string) {
+  const isHome = slug === "home";
+  const isAbout = slug === "about";
+  const isPolicy = slug === "privacy-policy" || slug === "terms-of-service";
+  const isCategory = ["programmes", "editorial-services", "resources", "journal", "contact"].includes(slug);
+  const usesArticleLayout = !isHome && !isAbout && !isCategory;
+  return {
+    isHome,
+    isAbout,
+    title: !isAbout,
+    eyebrow: isHome || usesArticleLayout,
+    body: usesArticleLayout,
+    articleDetails: usesArticleLayout && !isPolicy,
+    heroImage: isHome || slug === "contact" || usesArticleLayout,
+    highlightsAndClosing: usesArticleLayout,
+  };
+}
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -24,6 +52,11 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [content, setContent] = useState<PageContent>({});
+
+  // For changes that do not raise a form change event, such as a finished image upload.
+  const edit = <T,>(update: (value: T) => void) => (value: T) => { update(value); setDirty(true); };
   const [saveStatus, setSaveStatus] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
   // Standard Form State
@@ -106,6 +139,7 @@ export default function AdminDashboard() {
     setShowSubmissions(false);
     setMobilePages(false);
     setSelectedPage(page);
+    setContent(hasContent(page.slug) ? getContent(page.slug, page.content) : {});
     setLabel(page.label || "");
     setEyebrow(page.eyebrow || "");
     setTitle(page.title || "");
@@ -329,7 +363,26 @@ export default function AdminDashboard() {
     );
 
     setSaveStatus(null);
+    setDirty(false);
   }, []);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  const choosePage = (page: SitePage) => {
+    // Returning to the open page (for example from the inbox) keeps edits in progress.
+    if (page.slug === selectedPage?.slug) {
+      setShowSubmissions(false);
+      setMobilePages(false);
+      return;
+    }
+    if (dirty && !window.confirm("You have unsaved changes on this page. Discard them?")) return;
+    handleSelectPage(page);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -364,44 +417,29 @@ export default function AdminDashboard() {
     setUploading(true);
     setSaveStatus(null);
 
-    const formData = new FormData();
-    formData.append("file", file);
-
     try {
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to upload image");
-      }
-
-      if (typeof data.url !== "string" || !data.url.startsWith("https://res.cloudinary.com/")) {
-        throw new Error("The upload did not return a valid image URL. Please try again.");
-      }
+      const url = await uploadImage(file);
 
       const saveResponse = await fetch("/api/admin/pages", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, [field]: data.url }),
+        body: JSON.stringify({ slug, [field]: url }),
       });
       if (!saveResponse.ok) {
         const saveData = await saveResponse.json().catch(() => null);
         throw new Error(saveData?.error || "Image uploaded, but could not be saved to the page. Please try again.");
       }
 
-      setPages(previous => previous.map(page => page.slug === slug ? { ...page, [field]: data.url } : page));
-      setSelectedPage(previous => previous?.slug === slug ? { ...previous, [field]: data.url } : previous);
+      setPages(previous => previous.map(page => page.slug === slug ? { ...page, [field]: url } : page));
+      setSelectedPage(previous => previous?.slug === slug ? { ...previous, [field]: url } : previous);
       router.refresh();
 
       if (targetField === "founder") {
-        setFounderImage(data.url);
+        setFounderImage(url);
       } else if (targetField === "author") {
-        setAuthorImage(data.url);
+        setAuthorImage(url);
       } else {
-        setImage(data.url);
+        setImage(url);
       }
       setSaveStatus({ type: "success", msg: "Image saved to the page successfully!" });
     } catch (err: unknown) {
@@ -431,41 +469,31 @@ export default function AdminDashboard() {
     if (!selectedPage || uploading || saving) return;
 
     setSaving(true);
+    // Cleared up front so edits typed while the request is running still count as unsaved.
+    setDirty(false);
     setSaveStatus(null);
 
-    const payload: SitePage = {
-      slug: selectedPage.slug,
-      label,
-      eyebrow,
-      title,
-      intro,
-      image,
-      imageAlt,
-      highlights,
-      closingTitle,
-      closingText,
-      author,
-      authorRole,
-      authorImage,
-      authorBio,
-      publishDate,
-      readTime,
-      tags: tagsText.split(",").map((t) => t.trim()).filter(Boolean),
-      pullquote,
-      pullquote2,
-      articleParagraphs: articleParagraphsText
-        .split("\n\n")
-        .map((p) => p.trim())
-        .filter(Boolean),
-    };
+    const sections = editableSections(selectedPage.slug);
+    const payload: Partial<SitePage> & { slug: string } = { slug: selectedPage.slug, intro };
+    // The home page tab title has its own field, under "Search listing".
+    if (selectedPage.slug !== "home") payload.label = label;
+    if (hasContent(selectedPage.slug)) payload.content = content;
+    if (sections.title) payload.title = title;
+    if (sections.eyebrow) payload.eyebrow = eyebrow;
+    if (sections.heroImage) Object.assign(payload, { image, imageAlt });
+    if (sections.highlightsAndClosing) Object.assign(payload, { highlights, closingTitle, closingText });
+    if (sections.body) payload.articleParagraphs = splitParagraphs(articleParagraphsText);
+    if (sections.articleDetails) {
+      Object.assign(payload, {
+        author, authorRole, authorImage, authorBio, publishDate, readTime, pullquote, pullquote2,
+        tags: tagsText.split(",").map((t) => t.trim()).filter(Boolean),
+      });
+    }
 
     if (selectedPage.slug === "home") {
       payload.studioTitle = studioTitle;
       payload.studioEyebrow = studioEyebrow;
-      payload.studioParagraphs = studioParagraphsText
-        .split("\n\n")
-        .map((p) => p.trim())
-        .filter(Boolean);
+      payload.studioParagraphs = splitParagraphs(studioParagraphsText);
 
       payload.offerTitle = offerTitle;
       payload.offerItems = offerItems;
@@ -493,18 +521,12 @@ export default function AdminDashboard() {
     if (selectedPage.slug === "about") {
       payload.founderTitle = founderTitle;
       payload.founderSub = founderSub;
-      payload.founderBio = founderBioText
-        .split("\n\n")
-        .map((p) => p.trim())
-        .filter(Boolean);
+      payload.founderBio = splitParagraphs(founderBioText);
       payload.founderImage = founderImage;
 
       payload.storyEyebrow = storyEyebrow;
       payload.storyTitle = storyTitle;
-      payload.storyParagraphs = storyParagraphsText
-        .split("\n\n")
-        .map((p) => p.trim())
-        .filter(Boolean);
+      payload.storyParagraphs = splitParagraphs(storyParagraphsText);
 
       payload.approachEyebrow = approachEyebrow;
       payload.approachTitle = approachTitle;
@@ -518,10 +540,7 @@ export default function AdminDashboard() {
 
       payload.beyondEyebrow = beyondEyebrow;
       payload.beyondTitle = beyondTitle;
-      payload.beyondParagraphs = beyondParagraphsText
-        .split("\n\n")
-        .map((p) => p.trim())
-        .filter(Boolean);
+      payload.beyondParagraphs = splitParagraphs(beyondParagraphsText);
 
       payload.quote = quote;
     }
@@ -533,18 +552,19 @@ export default function AdminDashboard() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (res.status === 401) throw new Error(SESSION_EXPIRED);
       if (!res.ok) {
-        throw new Error(data.error || "Failed to save page");
+        throw new Error(data?.error || "Failed to save page");
       }
 
       setSaveStatus({ type: "success", msg: "Page content saved successfully!" });
 
       // Update local pages list
-      setPages(
-        pages.map((p) => (p.slug === selectedPage.slug ? { ...p, ...payload } : p))
-      );
+      setPages((previous) => previous.map((p) => (p.slug === payload.slug ? { ...p, ...payload } : p)));
+      setSelectedPage((previous) => (previous?.slug === payload.slug ? { ...previous, ...payload } : previous));
     } catch (err: unknown) {
+      setDirty(true);
       setSaveStatus({ type: "error", msg: err instanceof Error ? err.message : "Save failed" });
     } finally {
       setSaving(false);
@@ -552,6 +572,7 @@ export default function AdminDashboard() {
   };
 
   const handleLogout = async () => {
+    if (dirty && !window.confirm("You have unsaved changes on this page. Sign out anyway?")) return;
     try {
       const response = await fetch("/api/admin/logout", { method: "POST" });
       if (!response.ok) throw new Error("Unable to sign out. Please try again.");
@@ -570,8 +591,9 @@ export default function AdminDashboard() {
     );
   }
 
-  const isHomePage = selectedPage?.slug === "home";
-  const isAboutPage = selectedPage?.slug === "about";
+  const sections = editableSections(selectedPage?.slug ?? "");
+  const isHomePage = sections.isHome;
+  const isAboutPage = sections.isAbout;
 
   return (
     <div className="flex flex-col md:flex-row h-dvh bg-[#FAF6F0] relative overflow-hidden">
@@ -609,7 +631,7 @@ export default function AdminDashboard() {
               <button
                 key={page.slug}
                 disabled={uploading || saving}
-                onClick={() => handleSelectPage(page)}
+                onClick={() => choosePage(page)}
                 className={`w-full text-left px-4 py-2.5 rounded font-serif-body font-bold text-sm transition-colors ${
                   selectedPage?.slug === page.slug
                     ? "bg-[#9E3E26] text-[#FAF6F0]"
@@ -659,7 +681,8 @@ export default function AdminDashboard() {
 
             {saveStatus && (
               <div
-                className={`mb-6 p-4 rounded text-xs font-serif-body border-l-4 ${
+                role={saveStatus.type === "success" ? "status" : "alert"}
+                className={`sticky top-0 z-20 shadow-sm mb-6 p-4 rounded text-xs font-serif-body border-l-4 ${
                   saveStatus.type === "success"
                     ? "bg-green-50 border-green-500 text-green-700"
                     : "bg-red-50 border-red-500 text-red-700"
@@ -669,7 +692,13 @@ export default function AdminDashboard() {
               </div>
             )}
 
-            <form onSubmit={handleSave} className="space-y-8">
+            <form
+              onSubmit={handleSave}
+              // Uploads save themselves; every other field, and Add/Remove buttons, need a save.
+              onChange={(e) => { if (!(e.target as HTMLElement).matches("input[type=file]")) setDirty(true); }}
+              onClick={(e) => { if ((e.target as HTMLElement).closest('button[type="button"]')) setDirty(true); }}
+              className="space-y-8"
+            >
               {/* Header & Hero Text Content */}
               <div className="bg-[#FAF6F0] border border-[#2E2522]/10 rounded-lg p-6 space-y-6">
                 <h3 className="font-sans text-xs font-black text-[#9E3E26] border-b border-[#2E2522]/10 pb-2">
@@ -677,9 +706,9 @@ export default function AdminDashboard() {
                 </h3>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
+                  {selectedPage.slug !== "home" && <div>
                     <label htmlFor="admin-input-672" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
-                      Navigation Label
+                      Page Name (admin list & browser tab)
                     </label>
                     <input id="admin-input-672"
                       type="text"
@@ -688,9 +717,9 @@ export default function AdminDashboard() {
                       onChange={(e) => setLabel(e.target.value)}
                       className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                     />
-                  </div>
+                  </div>}
 
-                  <div>
+                  {sections.eyebrow && <div>
                     <label htmlFor="admin-input-685" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                       Eyebrow / Subtitle Accent
                     </label>
@@ -700,10 +729,10 @@ export default function AdminDashboard() {
                       onChange={(e) => setEyebrow(e.target.value)}
                       className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                     />
-                  </div>
+                  </div>}
                 </div>
 
-                <div>
+                {sections.title && <div>
                   <label htmlFor="admin-input-698" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
                     Hero Title
                   </label>
@@ -714,11 +743,11 @@ export default function AdminDashboard() {
                     onChange={(e) => setTitle(e.target.value)}
                     className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                   />
-                </div>
+                </div>}
 
                 <div>
                   <label htmlFor="admin-input-711" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
-                    Hero Introductory / Overview Text
+                    {isAboutPage ? "Search Description" : "Hero Introductory / Overview Text"}
                   </label>
                   <textarea id="admin-input-711"
                     rows={4}
@@ -731,12 +760,13 @@ export default function AdminDashboard() {
               </div>
 
               {/* LITHUB ARTICLE CONTENT & DETAILS (FOR ALL DETAIL PAGES) */}
-              {!isHomePage && !isAboutPage && (
+              {sections.body && (
                 <div className="bg-[#FCFAF7] border border-[#C5A880]/40 rounded-lg p-6 space-y-6">
                   <h3 className="font-sans text-xs font-black text-[#9E3E26] border-b border-[#2E2522]/10 pb-2 uppercase tracking-wider">
                     LitHub Article Content & Details
                   </h3>
 
+                  {sections.articleDetails && <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                       <label htmlFor="admin-input-733" className="block text-[10px] font-sans font-black text-[#2E2522]/90 mb-2">
@@ -848,16 +878,17 @@ export default function AdminDashboard() {
                       className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                     />
                   </div>
+                  </>}
 
                   <div>
                     <label htmlFor="admin-input-844" className="block text-[10px] font-sans font-black text-[#9E3E26] mb-2 uppercase tracking-wider font-bold">
-                      Full Article Body Paragraphs (Separate paragraphs with double newlines \n\n)
+                      Full Article Body Paragraphs (leave a blank line between paragraphs)
                     </label>
                     <textarea id="admin-input-844"
                       rows={10}
                       value={articleParagraphsText}
                       onChange={(e) => setArticleParagraphsText(e.target.value)}
-                      placeholder="Paragraph 1 (features LitHub drop cap)...\n\nParagraph 2..."
+                      placeholder="First paragraph (shown with a large drop cap)"
                       className="w-full px-4 py-2.5 bg-white border border-[#2E2522]/15 text-[#2E2522] font-serif-body text-sm rounded focus:outline-none focus:border-[#9E3E26]"
                     />
                   </div>
@@ -916,7 +947,7 @@ export default function AdminDashboard() {
                       />
                     </div>
 
-                    <ListEditor title="Offer cards" items={offerItems} onChange={setOfferItems} empty={{ title: "", description: "", link: "", image: "" }} fields={[{ key: "title", label: "Title" }, { key: "description", label: "Description", multiline: true }, { key: "link", label: "Link" }, { key: "image", label: "Image URL" }]} />
+                    <ListEditor title="Offer cards" items={offerItems} onChange={edit(setOfferItems)} empty={{ title: "", description: "", link: "", image: "" }} fields={[{ key: "title", label: "Title" }, { key: "description", label: "Description", multiline: true }, { key: "link", label: "Link" }, { key: "image", label: "Image URL" }]} />
                   </div>
 
                   {/* Section 4: My Approach */}
@@ -937,7 +968,7 @@ export default function AdminDashboard() {
                       />
                     </div>
 
-                    <ListEditor title="Approach cards" items={myApproachItems} onChange={setMyApproachItems} empty={{ title: "", description: "", image: "" }} fields={[{ key: "title", label: "Title" }, { key: "description", label: "Description", multiline: true }, { key: "image", label: "Image URL" }]} />
+                    <ListEditor title="Approach cards" items={myApproachItems} onChange={edit(setMyApproachItems)} empty={{ title: "", description: "", image: "" }} fields={[{ key: "title", label: "Title" }, { key: "description", label: "Description", multiline: true }, { key: "image", label: "Image URL" }]} />
                   </div>
 
                   {/* Section 5: Why Literature Edit? */}
@@ -1390,13 +1421,13 @@ export default function AdminDashboard() {
               )}
 
               {/* Image & Asset Management via Cloudinary */}
-              <div className="bg-[#FAF6F0] border border-[#2E2522]/10 rounded-lg p-6 space-y-6">
+              {sections.heroImage && <div className="bg-[#FAF6F0] border border-[#2E2522]/10 rounded-lg p-6 space-y-6">
                 <h3 className="font-sans text-xs font-black text-[#9E3E26] border-b border-[#2E2522]/10 pb-2">
                   Hero Image & Media (Cloudinary)
                 </h3>
 
                 <div className="flex flex-col sm:flex-row gap-6 items-start">
-                  {image && (
+                  {canPreview(image) && (
                     <div className="relative w-48 h-32 overflow-hidden border border-[#2E2522]/10 rounded">
                       <Image
                         fill
@@ -1451,25 +1482,33 @@ export default function AdminDashboard() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </div>}
 
-
+              {sections.highlightsAndClosing && <>
               <ListEditor title="Highlights" items={highlights} onChange={setHighlights} empty={{ title: "", eyebrow: "", description: "" }} fields={[{ key: "title", label: "Title" }, { key: "eyebrow", label: "Eyebrow" }, { key: "description", label: "Description", multiline: true }]} />
               <section className="space-y-4 border border-[#C5A880]/40 rounded p-6">
                 <label className="block">Closing title<input value={closingTitle} onChange={e => setClosingTitle(e.target.value)} className="block w-full p-2 border rounded" /></label>
                 <label className="block">Closing text<textarea value={closingText} onChange={e => setClosingText(e.target.value)} className="block w-full p-2 border rounded" /></label>
               </section>
+              </>}
               {isHomePage && <>
                 <label className="block">Studio eyebrow<input value={studioEyebrow} onChange={e => setStudioEyebrow(e.target.value)} className="block w-full p-2 border rounded" /></label>
-                <ListEditor title="Desk cards" items={deskCards} onChange={setDeskCards} empty={{ label: "", title: "", excerpt: "", image: "", link: "" }} fields={[{ key: "label", label: "Label" }, { key: "title", label: "Title" }, { key: "excerpt", label: "Excerpt", multiline: true }, { key: "image", label: "Image URL" }, { key: "link", label: "Link" }]} />
+                <ListEditor title="Desk cards" items={deskCards} onChange={edit(setDeskCards)} empty={{ label: "", title: "", excerpt: "", image: "", link: "" }} fields={[{ key: "label", label: "Label" }, { key: "title", label: "Title" }, { key: "excerpt", label: "Excerpt", multiline: true }, { key: "image", label: "Image URL" }, { key: "link", label: "Link" }]} />
               </>}
               {isAboutPage && <>
                 <div><label htmlFor="admin-approach-points" className="block">Approach points (one per line)</label><textarea id="admin-approach-points" value={approachPoints.join("\n")} onChange={e => setApproachPoints(e.target.value.split("\n"))} rows={5} className="block w-full p-2 border rounded" /></div>
                 <ListEditor title="Audience cards" items={audienceCards} onChange={setAudienceCards} empty={{ title: "", subtitle: "", description: "" }} fields={[{ key: "title", label: "Title" }, { key: "subtitle", label: "Subtitle" }, { key: "description", label: "Description", multiline: true }]} />
               </>}
 
+              {hasContent(selectedPage.slug) && <section className="space-y-4">
+                <h3 className="font-serif-body text-xl text-[#2E2522]">{isHomePage ? "More home page and site-wide content" : "More page content"}</h3>
+                <p className="text-xs">{isHomePage ? "Open a section to edit it. Header, contact details, footer, shared sidebar and article page settings apply across the website." : "Open a section to edit it."}</p>
+                <ContentEditor key={selectedPage.slug} slug={selectedPage.slug} content={content} onChange={edit(setContent)} />
+              </section>}
+
               {/* Submit Buttons */}
-              <div className="flex justify-end pt-4">
+              <div className="flex justify-end items-center gap-4 pt-4">
+                {dirty && <span className="text-xs italic text-[#9E3E26]">Unsaved changes</span>}
                 <button
                   type="submit"
                   disabled={saving || uploading}

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import clientPromise from '@/lib/mongodb';
+import getClient from '@/lib/mongodb';
 import { email, formBody, text } from '@/lib/form-validation';
 
 export async function POST(request: Request) {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'Invalid inquiry' }, { status: 400 });
   }
   try {
-    const client = await clientPromise;
+    const client = await getClient();
     await client.db('literature-edit').collection('inquiries').insertOne({ ...submission, createdAt: new Date() });
     return NextResponse.json({ success: true }, { status: 201 });
   } catch (error) {

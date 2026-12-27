@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import PageTemplate from "../../components/PageTemplate";
 import { pages } from "../../data/site";
 import { getPageData } from "../../lib/db-pages";
+import { getPageMetadata } from "../../lib/page-metadata";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -27,22 +28,12 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const page = await getPageData(slug);
-
-  if (!page) {
-    return {
-      title: "Literature Edit",
-    };
-  }
-
-  return {
-    title: `${page.label} | Literature Edit`,
-    description: page.intro,
-  };
+  return getPageMetadata(slug);
 }
 
 export default async function DynamicPage({ params }: PageProps) {
   const { slug } = await params;
+  if (slug === "home") permanentRedirect("/");
   const page = await getPageData(slug);
 
   if (!page) {

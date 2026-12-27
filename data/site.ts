@@ -91,34 +91,10 @@ export type SitePage = {
   pullquote?: string;
   pullquote2?: string;
   articleParagraphs?: string[];
+
+  // Page-specific wording, cards and images. See data/page-content.ts.
+  content?: Record<string, unknown>;
 };
-
-export const mainNavLinks: SiteLink[] = [
-  { label: "HOME", href: "/" },
-  { label: "ABOUT", href: "/about" },
-  { label: "LITERARY STUDIO", href: "/programmes" },
-  { label: "EDITORIAL SERVICES", href: "/editorial-services" },
-  { label: "RESOURCES", href: "/resources" },
-  { label: "JOURNAL", href: "/journal" },
-  { label: "CONTACT", href: "/contact" },
-];
-
-export const quickFooterLinks: SiteLink[] = [
-  { label: "About", href: "/about" },
-  { label: "Literary Studio", href: "/programmes" },
-  { label: "Editorial Services", href: "/editorial-services" },
-  { label: "Resources", href: "/resources" },
-  { label: "Journal", href: "/journal" },
-  { label: "Contact", href: "/contact" },
-];
-
-export const programmeFooterLinks: SiteLink[] = [
-  { label: "IGCSE English", href: "/igcse-english" },
-  { label: "IB English", href: "/ib-english" },
-  { label: "Literature in English", href: "/literature-in-english" },
-  { label: "Academic Writing", href: "/academic-writing" },
-  { label: "University Mentorship", href: "/university-mentorship" },
-];
 
 export const legalFooterLinks: SiteLink[] = [
   { label: "Privacy Policy", href: "/privacy-policy" },
